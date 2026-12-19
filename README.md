@@ -153,9 +153,7 @@ The script downloads only the atlas chunks that hold skeletal parts (cached outs
 
 ## Credits and licence
 
-The application code and design are by **Leon Njoroge** and released under the [MIT License](LICENSE).
-
-Third-party material keeps its own attribution:
+The application code and design are by **Leon Njoroge** and released under the [MIT License](LICENSE). The MIT licence covers the original BodyWatch code only; the third-party material below keeps its own terms and attribution:
 
 - **Anatomy:** BodyParts3D 4.0, © The Database Center for Life Science, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Axes/units converted, meshes simplified, skeleton merged into a compact bone pack. Full notice: [`web/models/ATTRIBUTION.md`](web/models/ATTRIBUTION.md). The 3D viewer approach follows [ashemag/human-atlas](https://github.com/ashemag/human-atlas) (MIT).
 - **Libraries:** [Chart.js](https://www.chartjs.org/) (MIT) and [three.js](https://threejs.org/) (MIT), loaded from public CDNs.
