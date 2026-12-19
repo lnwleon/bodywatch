@@ -1,0 +1,2486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Body Watch</title>
+<link rel="icon" href="/icon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400&family=Rajdhani:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     tokens
+     ============================================================ */
+  :root{
+    /* colour — meaning first, decoration second */
+    --bg:#050916;
+    --ink:#e9f1fb;          /* 16:1 on bg */
+    --ink-2:#b3c2d9;        /* 11:1 */
+    --ink-3:#8496b0;        /* 6:1 */
+    --cy:#2fe0e0;           /* measured data */
+    --cy-rgb:47,224,224;
+    --cy-deep:#1b7f86;
+    --red:#e8484a;          /* heart, alert */
+    --amber:#e8b64a;        /* caution, stale, still learning */
+    --orange:#ff8a3d;       /* controls + navigation only */
+    --orange-2:#ffb36e;
+    --line:rgba(124,154,196,.24);
+    --line-soft:rgba(124,154,196,.12);
+    --glass:linear-gradient(180deg,rgba(15,26,51,.76),rgba(7,13,29,.88));
+    --glow-cy:0 0 28px -22px rgba(47,224,224,.85);
+    --glow-red:0 0 32px -24px rgba(232,72,74,.95);
+    --glow-orange:0 0 26px -16px rgba(255,138,61,.7);
+
+    /* spacing — 4px grid */
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+
+    /* radius — two values only */
+    --r-sm:4px; --r:12px;
+
+    /* type — six sizes, two families, two weights */
+    --font-ui:"Rajdhani","Segoe UI",sans-serif;
+    --font-text:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+    --fs-11:11px; --fs-12:12px; --fs-14:14px; --fs-16:16px; --fs-24:24px; --fs-56:56px;
+  }
+
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font:400 var(--fs-14)/1.5 var(--font-text);
+    -webkit-font-smoothing:antialiased;overflow:hidden;
+    font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(820px 520px at 78% 108%, rgba(47,224,224,.09), transparent 70%),
+      radial-gradient(700px 420px at 6% -12%, rgba(64,96,255,.13), transparent 68%),
+      radial-gradient(460px 420px at 100% 0%, rgba(255,138,61,.04), transparent 72%);
+  }
+  body::after{
+    content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:linear-gradient(rgba(124,154,196,.045) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(124,154,196,.045) 1px,transparent 1px);
+    background-size:64px 64px;opacity:.42;
+    -webkit-mask-image:radial-gradient(120% 90% at 50% 100%,#000 20%,transparent 78%);
+    mask-image:radial-gradient(120% 90% at 50% 100%,#000 20%,transparent 78%);
+  }
+
+  /* ---------------- shell: rail + main ---------------- */
+  .shell{position:relative;z-index:1;height:100vh;display:flex;gap:var(--s3);
+         padding:var(--s3)}
+  .rail{flex:0 0 72px;display:flex;flex-direction:column;align-items:center;gap:var(--s2);
+        padding:var(--s3) var(--s2);border-radius:var(--r);border:1px solid var(--line-soft);
+        background:linear-gradient(180deg,rgba(11,20,42,.88),rgba(6,11,24,.92));
+        box-shadow:inset 0 1px 0 rgba(180,220,255,.05)}
+  .rail-logo{width:36px;height:36px;display:grid;place-items:center;margin-bottom:var(--s2);
+             padding:0;border:0;border-radius:var(--r-sm);background:transparent;cursor:pointer}
+  .rail-logo svg{width:30px;height:30px;display:block}
+  .rail-logo:hover{background:rgba(140,180,230,.05)}
+  .rail-nav,.rail-foot{display:flex;flex-direction:column;gap:var(--s1);width:100%}
+  .rail-foot{margin-top:auto}
+  .rail-item{position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--s1);
+             width:100%;padding:var(--s2) 2px;border:1px solid transparent;border-radius:var(--r-sm);
+             background:transparent;color:var(--ink-3);cursor:pointer;text-align:center;
+             font:600 var(--fs-11)/1.15 var(--font-ui);letter-spacing:.9px;text-transform:uppercase}
+  .rail-item svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5;
+                 stroke-linecap:round;stroke-linejoin:round}
+  .rail-item:hover{color:var(--ink);background:rgba(140,180,230,.05)}
+  .rail-item.on{color:var(--ink);border-color:var(--line-soft);
+                background:linear-gradient(180deg,rgba(47,224,224,.07),rgba(255,138,61,.06))}
+  .rail-item.on svg{color:var(--orange);filter:drop-shadow(0 0 6px rgba(255,138,61,.55))}
+  .rail-item.on::before{content:"";position:absolute;left:-8px;top:var(--s2);bottom:var(--s2);
+                        width:2px;border-radius:2px;background:var(--orange);
+                        box-shadow:0 0 10px rgba(255,138,61,.8)}
+
+  .main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:var(--s2)}
+
+  /* ---------------- top bar ---------------- */
+  .top{display:flex;align-items:center;gap:var(--s3);min-height:40px;padding:0 var(--s1) 0 var(--s2);
+       flex:0 0 auto}
+  .brand{display:flex;align-items:center;gap:var(--s2);white-space:nowrap}
+  .bname{font:600 var(--fs-16)/1 var(--font-ui);letter-spacing:2.4px;text-transform:uppercase}
+  .bname span{color:var(--cy)}
+  .crumb{font:600 var(--fs-11)/1 var(--font-ui);letter-spacing:1.4px;text-transform:uppercase;
+         color:var(--ink-3)}
+  .crumb::before{content:"/";margin-right:var(--s2);color:var(--orange);font-weight:400}
+  .tabs{display:flex;align-items:stretch;gap:2px;height:32px;padding-left:var(--s3);
+        border-left:1px solid var(--line-soft)}
+  .tab{position:relative;display:inline-flex;align-items:center;height:32px;padding:0 var(--s2);
+       background:transparent;border:0;border-radius:var(--r-sm);color:var(--ink-3);cursor:pointer;
+       font:600 var(--fs-11)/1 var(--font-ui);letter-spacing:1.1px;text-transform:uppercase;
+       white-space:nowrap}
+  .tab:hover{color:var(--ink);background:rgba(140,180,230,.05)}
+  .tab.on{color:var(--ink)}
+  .tab.on::after{content:"";position:absolute;left:var(--s2);right:var(--s2);bottom:0;height:2px;
+                 border-radius:2px;background:linear-gradient(90deg,var(--orange),var(--orange-2));
+                 box-shadow:0 0 10px rgba(255,138,61,.6)}
+  .tab-n{margin-left:var(--s1);font:600 var(--fs-11)/1 var(--font-ui);color:var(--ink-3);opacity:.85}
+  .tab.on .tab-n{color:var(--orange-2);opacity:1}
+  .top .spacer{flex:1}
+  .meta{font:600 var(--fs-11)/1.4 var(--font-ui);letter-spacing:.8px;color:var(--ink-3);
+        text-transform:uppercase;white-space:nowrap}
+  .tag{font:600 var(--fs-11)/1.4 var(--font-ui);letter-spacing:1.4px;padding:4px 8px;
+       border-radius:var(--r-sm);border:1px solid var(--line);color:var(--ink-3);
+       text-transform:uppercase;white-space:nowrap;flex:0 0 auto}
+  .tag.warn{border-color:rgba(232,182,74,.42);color:var(--amber)}
+  .btn{
+    height:32px;padding:0 var(--s4);border-radius:var(--r-sm);cursor:pointer;flex:0 0 auto;
+    font:600 var(--fs-12)/1 var(--font-ui);letter-spacing:1.3px;text-transform:uppercase;
+    color:#1d0d02;background:linear-gradient(180deg,var(--orange-2),#ff7d2c);
+    border:1px solid rgba(255,200,150,.55);box-shadow:var(--glow-orange);
+  }
+  .btn:hover{filter:brightness(1.07)}
+  .btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+
+  /* ---------------- modules / views ---------------- */
+  .view{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column}
+  .view:not(#view-overview){overflow-y:auto;overflow-x:hidden;padding-right:2px;
+                            scrollbar-width:thin;scrollbar-color:rgba(124,154,196,.32) transparent}
+  .view::-webkit-scrollbar{width:6px}
+  .view::-webkit-scrollbar-thumb{background:rgba(124,154,196,.3);border-radius:var(--r-sm)}
+
+  /* ---------------- overview grid ---------------- */
+  .grid{position:relative;flex:1;min-height:0;display:grid;gap:var(--s3);
+        grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr)}
+  .col{min-height:0;display:flex;flex-direction:column;gap:var(--s2)}
+  .col.left{overflow-y:auto;overflow-x:hidden;padding-right:2px;scrollbar-width:thin;
+            scrollbar-color:rgba(124,154,196,.32) transparent}
+  .col.left::-webkit-scrollbar{width:6px}
+  .col.left::-webkit-scrollbar-thumb{background:rgba(124,154,196,.3);border-radius:var(--r-sm)}
+
+  /* ---------------- panels ---------------- */
+  .panel{
+    position:relative;flex:0 0 auto;display:flex;flex-direction:column;min-height:0;
+    padding:var(--s3);border-radius:var(--r);background:var(--glass);
+    border:1px solid var(--line-soft);
+    box-shadow:inset 0 1px 0 rgba(180,220,255,.04), 0 18px 36px -30px #000;
+    backdrop-filter:blur(7px);
+  }
+
+  /* the one signature detail: corner brackets, hero surfaces only */
+  .brackets::before,.brackets::after{
+    content:"";position:absolute;width:12px;height:12px;pointer-events:none;
+    border:1px solid rgba(47,224,224,.6);z-index:2;
+  }
+  .brackets::before{top:-1px;left:-1px;border-right:0;border-bottom:0;border-radius:var(--r) 0 0 0}
+  .brackets::after{bottom:-1px;right:-1px;border-left:0;border-top:0;border-radius:0 0 var(--r) 0}
+
+  .ph{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);
+      margin-bottom:var(--s2)}
+  .ph .lbl{font:600 var(--fs-11)/1.3 var(--font-ui);letter-spacing:1.6px;
+           text-transform:uppercase;color:var(--ink-3)}
+  .ph .val{font:400 var(--fs-11)/1.4 var(--font-text);letter-spacing:.2px;color:var(--ink-3);
+           white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ph .val b{color:var(--ink-2);font-weight:600;font-family:var(--font-ui);letter-spacing:.6px}
+
+  /* ---------------- hero: heart rate ---------------- */
+  .hero{position:relative;flex:0 0 auto;padding:var(--s4);border-radius:var(--r);
+        border:1px solid rgba(47,224,224,.26);
+        background:linear-gradient(180deg,rgba(10,32,50,.74),rgba(7,14,30,.9));
+        box-shadow:0 0 46px -30px rgba(47,224,224,.95), inset 0 1px 0 rgba(190,255,255,.06)}
+  .hero-top{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3)}
+  .eyebrow{font:600 var(--fs-11)/1.3 var(--font-ui);letter-spacing:1.6px;
+           text-transform:uppercase;color:var(--ink-3)}
+  .stamp{font:400 var(--fs-11)/1.4 var(--font-text);color:var(--ink-3);white-space:nowrap}
+  .stamp.stale{color:var(--amber)}
+  .hero-num{display:flex;align-items:baseline;gap:var(--s2);margin-top:var(--s1)}
+  .hero-num b{font:600 var(--fs-56)/.95 var(--font-ui);letter-spacing:-1px}
+  .hero-num small{font:600 var(--fs-12)/1 var(--font-ui);letter-spacing:1.2px;
+                  text-transform:uppercase;color:var(--ink-3)}
+  .hero-num.stale b{color:var(--ink-3)}
+  .hero-note{margin:var(--s2) 0 0;font:400 var(--fs-14)/1.45 var(--font-text);
+             color:var(--ink-2);max-width:46ch}
+  .hero-note.stale{color:var(--amber)}
+  .beat{width:6px;height:6px;border-radius:50%;background:var(--red);
+        box-shadow:0 0 12px var(--red);margin-left:var(--s2);align-self:center;
+        animation:blink var(--beat,1s) infinite}
+  @keyframes blink{0%,100%{opacity:1;transform:scale(1)}45%{opacity:.35;transform:scale(.72)}}
+
+  /* ---------------- secondary readings ---------------- */
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);flex:0 0 auto}
+  .card{display:flex;flex-direction:column;gap:var(--s1);padding:var(--s3) var(--s4);
+        border-radius:var(--r);border:1px solid var(--line-soft);
+        background:linear-gradient(180deg,rgba(120,160,220,.05),rgba(120,160,220,.015));min-width:0}
+  .card-num{display:flex;align-items:baseline;gap:var(--s1)}
+  .card-num b{font:600 var(--fs-24)/1.1 var(--font-ui)}
+  .card-num small{font:400 var(--fs-11)/1 var(--font-text);text-transform:uppercase;
+                  letter-spacing:.4px;color:var(--ink-3)}
+  .card-note{font:400 var(--fs-12)/1.4 var(--font-text);color:var(--ink-3);
+             white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .signals{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);
+           font:400 var(--fs-11)/1.4 var(--font-text);color:var(--ink-3);padding:0 var(--s1);
+           white-space:nowrap;overflow:hidden}
+  .signals span{overflow:hidden;text-overflow:ellipsis}
+  .signals .disclaimer{flex:0 0 auto;color:rgba(132,150,176,.78)}
+
+  /* leader from the heart-rate card to the heart */
+  .leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+           z-index:3;overflow:visible}
+  .leaders.stale{opacity:.45}
+
+  /* ---------------- charts ---------------- */
+  .canvas-wrap{position:relative;flex:1;min-height:0}
+  .canvas-wrap canvas{display:block;width:100%;height:100%}
+  .pulse-panel{flex:1 1 0;height:auto;min-height:120px}
+  .bars-panel{height:148px}
+  .trend-panel{height:116px}
+  .empty{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+         font:400 var(--fs-12)/1.4 var(--font-text);color:var(--ink-3);text-align:center;
+         padding:0 var(--s3)}
+  .empty.on{display:flex}
+
+  /* ---------------- body stage ---------------- */
+  .stage{position:relative;flex:1;min-height:0;border-radius:var(--r);overflow:hidden;
+         border:1px solid var(--line-soft);
+         background:
+           radial-gradient(460px 320px at 50% 88%, rgba(47,224,224,.16), transparent 72%),
+           radial-gradient(320px 240px at 50% 38%, rgba(232,72,74,.07), transparent 70%),
+           radial-gradient(620px 300px at 50% 0%, rgba(72,104,255,.11), transparent 72%),
+           linear-gradient(180deg,rgba(8,16,36,.6),rgba(4,8,20,.9));
+         box-shadow:inset 0 0 90px -40px rgba(47,224,224,.45)}
+  .stage .grid-lines{position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background-image:linear-gradient(rgba(47,224,224,.06) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(47,224,224,.06) 1px,transparent 1px);
+    background-size:48px 48px;
+    -webkit-mask-image:radial-gradient(70% 70% at 50% 60%,#000,transparent 80%);
+    mask-image:radial-gradient(70% 70% at 50% 60%,#000,transparent 80%)}
+  .figure{position:absolute;inset:0 0 48px;display:flex;align-items:center;justify-content:center}
+  .figure canvas{position:absolute;inset:0;display:block;width:100%;height:100%;opacity:0;
+    touch-action:none;cursor:grab}
+  .figure.ready canvas{opacity:1}
+  .figure canvas:active{cursor:grabbing}
+  .figure.ready svg{display:none}
+  .figure > svg{height:100%;width:auto;max-width:100%;display:block}
+  #heartGroup{transform-box:fill-box;transform-origin:center;
+              animation:heartbeat var(--beat,1s) ease-in-out infinite}
+  @keyframes heartbeat{0%,100%{transform:scale(1)}12%{transform:scale(1.1)}
+                       24%{transform:scale(1.02)}36%{transform:scale(1.06)}52%{transform:scale(1)}}
+
+  .stage-foot{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;
+    justify-content:center;gap:var(--s4);padding:var(--s2) var(--s4);
+    font:600 var(--fs-11)/1.4 var(--font-ui);letter-spacing:1px;text-transform:uppercase;
+    color:var(--ink-3);background:linear-gradient(180deg,transparent,rgba(4,8,20,.9) 60%)}
+  .stage-foot i{width:6px;height:6px;border-radius:50%;display:inline-block;
+                margin-right:var(--s1);vertical-align:1px}
+  .stage-foot .stale{color:var(--amber)}
+
+  /* ---------------- findings feed ----------------
+     top finding at 24px, the rest quiet. No glow (not the hero), no corner
+     brackets (the hero owns the one signature detail). Every line carries a
+     confidence word, or "still learning" while its gate is open. */
+  .feed-panel{flex:0 0 auto;padding:var(--s3) var(--s4);border-color:var(--line-soft)}
+  .feed{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:var(--s4);
+        align-items:center}
+  .feed.solo{grid-template-columns:1fr}
+  .feed.solo .feed-top{border-right:0;padding-right:0}
+  .feed-top{display:flex;flex-direction:column;gap:var(--s1);min-width:0;
+            padding-right:var(--s4);border-right:1px solid var(--line-soft)}
+  .feed-title{display:flex;align-items:center;gap:var(--s2);min-width:0;
+              font:600 var(--fs-11)/1.3 var(--font-ui);letter-spacing:1.4px;
+              text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
+  .feed-title > span:first-of-type{overflow:hidden;text-overflow:ellipsis}
+  .feed-dot{width:6px;height:6px;border-radius:50%;background:var(--ink-3);flex:0 0 auto}
+  .feed-dot.watch{background:var(--amber)}
+  .feed-dot.alert{background:var(--red);box-shadow:0 0 8px rgba(232,72,74,.65)}
+  .tag-sm{font:600 var(--fs-11)/1.2 var(--font-ui);letter-spacing:.9px;padding:1px 4px;
+          border:1px solid var(--line);border-radius:var(--r-sm);color:var(--ink-3);
+          text-transform:uppercase;flex:0 0 auto}
+  .feed-conf{margin-left:auto;font:400 var(--fs-11)/1.3 var(--font-text);
+             letter-spacing:.2px;color:var(--ink-3);text-transform:none;flex:0 0 auto}
+  .ft-row{display:flex;align-items:baseline;gap:var(--s2);min-width:0}
+  .ft-value{font:600 var(--fs-24)/1.05 var(--font-ui);letter-spacing:.2px;color:var(--ink);
+            white-space:nowrap}
+  .ft-unit{font:400 var(--fs-11)/1.4 var(--font-text);letter-spacing:.4px;
+           text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
+  .ft-status{margin-left:auto;font:400 var(--fs-12)/1.3 var(--font-text);color:var(--ink-3);
+             white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .ft-status.watch{color:var(--amber)}
+  .ft-status.alert{color:var(--red)}
+  .ft-detail{margin:0;font:400 var(--fs-12)/1.4 var(--font-text);color:var(--ink-2);
+             display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+  .feed-quiet{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2) var(--s4);
+              align-content:center;min-width:0}
+  .fq{display:flex;flex-direction:column;min-width:0}
+  .fq-row{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s2);min-width:0}
+  .fq-label{font:600 var(--fs-11)/1.4 var(--font-ui);letter-spacing:1.2px;text-transform:uppercase;
+            color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .fq-value{font:600 var(--fs-14)/1.3 var(--font-ui);color:var(--ink);white-space:nowrap;flex:0 0 auto}
+  .fq-value.none{color:var(--ink-3)}
+  .fq-value small{font:400 var(--fs-11)/1 var(--font-text);color:var(--ink-3);text-transform:uppercase;
+                  letter-spacing:.4px;margin-left:2px}
+  .fq-learn{color:var(--ink-3)}
+  .fq-note{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s2);
+           font:400 var(--fs-11)/1.4 var(--font-text);color:var(--ink-3);min-width:0}
+  .fq-note > span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fq-conf{flex:0 0 auto;white-space:nowrap}
+  .feed-empty{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:64px;
+              font:400 var(--fs-12)/1.4 var(--font-text);color:var(--ink-3);text-align:center}
+  /* narrator: one quiet paragraph above the grid, with a state dot only.
+     It reads the findings list only; when the backend omits it, it hides. */
+  .feed-brief{margin:0 0 var(--s2);font:400 var(--fs-12)/1.4 var(--font-text);color:var(--ink-2);
+              display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .feed-brief::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;
+                      background:var(--ink-3);margin-right:var(--s2);vertical-align:2px}
+  .feed-brief.alert::before{background:var(--red);box-shadow:0 0 8px rgba(232,72,74,.65)}
+  .feed-brief.watch::before{background:var(--amber)}
+  .feed-brief.ok::before{background:var(--cy)}
+
+  /* ---------------- records + device: flat, dense, data-first ---------------- */
+  .subview{display:flex;flex-direction:column;gap:var(--s3);min-width:0}
+  .dense-panel{flex:0 0 auto;padding:var(--s4)}
+  .dense-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(184px,1fr));gap:var(--s2)}
+  .tile{display:flex;flex-direction:column;gap:var(--s1);min-width:0;padding:var(--s3);
+        border-radius:var(--r-sm);border:1px solid var(--line-soft);
+        background:linear-gradient(180deg,rgba(120,160,220,.055),rgba(120,160,220,.015))}
+  .tile .k{font:600 var(--fs-11)/1.3 var(--font-ui);letter-spacing:1.2px;text-transform:uppercase;
+           color:var(--ink-3)}
+  .tile .v{font:600 var(--fs-16)/1.25 var(--font-ui);letter-spacing:.3px;color:var(--ink);
+           overflow-wrap:anywhere}
+  .tile .s{font:400 var(--fs-11)/1.4 var(--font-text);color:var(--ink-3)}
+  .tile.warn{border-color:rgba(232,182,74,.35)}
+  .tile.warn .v{color:var(--amber)}
+  .tile.good .v{color:var(--cy)}
+
+  .table-wrap{overflow-x:auto;border:1px solid var(--line-soft);border-radius:var(--r-sm);
+              scrollbar-width:thin;scrollbar-color:rgba(124,154,196,.32) transparent}
+  table.data{width:100%;border-collapse:collapse;font:400 var(--fs-12)/1.4 var(--font-text);
+             min-width:680px}
+  table.data th{padding:var(--s2) var(--s3);text-align:left;white-space:nowrap;
+                font:600 var(--fs-11)/1.3 var(--font-ui);letter-spacing:1.2px;text-transform:uppercase;
+                color:var(--ink-3);background:rgba(120,160,220,.045);
+                border-bottom:1px solid var(--line-soft)}
+  table.data td{padding:var(--s2) var(--s3);white-space:nowrap;color:var(--ink-2);
+                border-bottom:1px solid var(--line-soft)}
+  table.data tr:last-child td{border-bottom:0}
+  table.data td.num, table.data th.num{text-align:right}
+  table.data td.strong{color:var(--ink);font:600 var(--fs-14)/1.3 var(--font-ui);letter-spacing:.4px}
+  table.data td.dim{color:var(--ink-3)}
+  table.data td.amber{color:var(--amber)}
+  table.data td.est{font:600 var(--fs-11)/1.3 var(--font-ui);letter-spacing:.9px;
+                    text-transform:uppercase;color:var(--ink-3)}
+  table.data tbody tr:hover td{background:rgba(120,160,220,.035)}
+  .table-note{margin:var(--s3) 0 0;font:400 var(--fs-12)/1.5 var(--font-text);color:var(--ink-3);
+              max-width:110ch}
+  .table-note b{color:var(--ink-2);font-weight:400}
+  .merge-lines{display:flex;flex-direction:column;gap:var(--s1);margin-top:var(--s3);
+               font:400 var(--fs-12)/1.5 var(--font-text);color:var(--ink-2)}
+  .merge-lines b{font:600 var(--fs-11)/1.4 var(--font-ui);letter-spacing:1px;text-transform:uppercase;
+                 color:var(--ink-3);margin-right:var(--s2)}
+  .empty-inline{padding:var(--s5) var(--s3);text-align:center;font:400 var(--fs-12)/1.4 var(--font-text);
+                color:var(--ink-3)}
+
+  .limit-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:var(--s2);
+              margin:0;padding:0;list-style:none}
+  .limit{display:flex;flex-direction:column;gap:var(--s1);padding:var(--s3);
+         border-radius:var(--r-sm);border:1px solid var(--line-soft);
+         background:rgba(120,160,220,.025)}
+  .limit b{font:600 var(--fs-14)/1.3 var(--font-ui);letter-spacing:.9px;text-transform:uppercase;
+           color:var(--ink)}
+  .limit span{font:400 var(--fs-12)/1.45 var(--font-text);color:var(--ink-3)}
+
+  /* ---------------- about dialog ---------------- */
+  dialog{
+    width:min(600px,92vw);max-height:calc(100vh - 48px);overflow-y:auto;
+    scrollbar-width:thin;scrollbar-color:rgba(124,154,196,.32) transparent;
+    padding:var(--s5);border-radius:var(--r);border:1px solid var(--line);
+    background:linear-gradient(180deg,#0c1630,#070d1d);color:var(--ink);
+    box-shadow:0 30px 80px -30px #000;
+  }
+  dialog::backdrop{background:rgba(3,6,16,.74);backdrop-filter:blur(3px)}
+  dialog h2{margin:0 0 var(--s2);font:600 var(--fs-16)/1.3 var(--font-ui);
+            letter-spacing:1.4px;text-transform:uppercase;color:var(--ink)}
+  dialog h2:focus{outline:none}
+  dialog ul{margin:var(--s2) 0 0;padding-left:var(--s4);color:var(--ink-2);
+            font:400 var(--fs-14)/1.6 var(--font-text)}
+  dialog li b{color:var(--ink);font-weight:600}
+  dialog .src{color:var(--ink-3);font-size:var(--fs-12)}
+  dialog form{margin-top:var(--s4);text-align:right}
+
+  /* ---------------- reveal: one staggered load, nothing else ---------------- */
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .rail{animation:fade .28s ease-out both}
+  .top{animation:fade .26s ease-out .02s both}
+  .stage{animation:fade .34s ease-out .05s both}
+  .hero{animation:rise .34s cubic-bezier(.22,.7,.3,1) .04s both}
+  .pair .card:first-child{animation:rise .34s cubic-bezier(.22,.7,.3,1) .07s both}
+  .pair .card:last-child{animation:rise .34s cubic-bezier(.22,.7,.3,1) .10s both}
+  .pulse-panel{animation:rise .34s cubic-bezier(.22,.7,.3,1) .12s both}
+  .bars-panel{animation:rise .34s cubic-bezier(.22,.7,.3,1) .14s both}
+  .trend-panel{animation:rise .34s cubic-bezier(.22,.7,.3,1) .16s both}
+  .feed-panel{animation:rise .34s cubic-bezier(.22,.7,.3,1) .18s both}
+  .signals{animation:fade .3s ease-out .22s both}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+
+  @media (max-width:1120px){
+    body{overflow:auto}
+    .shell{flex-direction:column;height:auto;min-height:100vh;gap:var(--s2)}
+    .rail{flex:0 0 auto;flex-direction:row;align-items:center;gap:var(--s2);
+          padding:var(--s1) var(--s2)}
+    .rail-logo{margin:0}
+    .rail-nav{flex-direction:row;width:auto;gap:2px}
+    .rail-foot{margin:0 0 0 auto;width:auto;flex-direction:row}
+    .rail-item{flex-direction:row;gap:var(--s1);padding:var(--s2);white-space:nowrap}
+    .rail-item.on::before{left:var(--s2);right:var(--s2);top:auto;bottom:-5px;width:auto;height:2px}
+    .main{overflow:visible}
+    .view{flex:0 0 auto;overflow:visible}
+    .view:not(#view-overview){overflow:visible;padding-right:0}
+    .top{flex-wrap:wrap;row-gap:var(--s2)}
+    .grid{grid-template-columns:1fr}
+    .col.left{overflow:visible}
+    .stage{min-height:480px;flex:0 0 auto}
+    .leaders{display:none}
+    .feed{grid-template-columns:1fr}
+    .feed-top{border-right:0;border-bottom:1px solid var(--line-soft);padding:0 0 var(--s2)}
+    .feed.solo .feed-top{border-bottom:0}
+  }
+  @media (max-width:640px){
+    .crumb{display:none}
+    .tabs{order:5;flex:0 0 100%;margin-left:0;padding-left:0;border-left:0;overflow-x:auto}
+    .top .spacer{display:none}
+    .meta{margin-left:auto}
+  }
+
+  /* short screens: overview still has to fit one page, so the glass gets denser */
+  @media (max-height:920px){
+    .top{min-height:36px}
+    .panel{padding:var(--s2) var(--s3)}
+    .hero{padding:var(--s3) var(--s4)}
+    .card{padding:var(--s2) var(--s3)}
+    .pulse-panel{min-height:104px}
+    .bars-panel{height:140px}
+    .trend-panel{height:112px}
+    .feed-panel{padding:var(--s2) var(--s3)}
+    .dense-panel{padding:var(--s3) var(--s4)}
+  }
+  @media (max-height:800px){
+    .top{min-height:32px}
+    .grid{gap:var(--s2)}
+    .col{gap:var(--s1)}
+    .panel{padding:var(--s2) var(--s3)}
+    .ph{margin-bottom:var(--s1)}
+    .hero{padding:var(--s2) var(--s3)}
+    .card{padding:var(--s2) var(--s3)}
+    .pulse-panel{min-height:90px}
+    .bars-panel{height:132px}
+    .trend-panel{height:108px}
+    .stage-foot{padding:var(--s2) var(--s3);gap:var(--s3)}
+    .feed{gap:var(--s3)}
+    .feed-top{padding-right:var(--s3)}
+    .feed-quiet{gap:var(--s1) var(--s3)}
+    .feed-brief{margin-bottom:var(--s1)}
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <aside class="rail" aria-label="Modules">
+    <button class="rail-logo" id="railHome" type="button" aria-label="BodyWatch overview" title="BodyWatch — overview">
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect x="1.2" y="1.2" width="29.6" height="29.6" rx="8" stroke="rgba(47,224,224,.34)"/>
+        <path d="M5 17h4l2.6-6.4 4 12.8 2.8-7.2 1.8 3.4H27" stroke="#2fe0e0" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+    <nav class="rail-nav" aria-label="Primary">
+      <button class="rail-item" type="button" data-view="overview" aria-current="page">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.8" y="2.8" width="14.4" height="14.4" rx="2.4"/><path d="M5 11h2.2l1.3-3.4 2.1 5.6 1.4-3.4H15"/></svg>
+        <span>Overview</span>
+      </button>
+      <button class="rail-item" type="button" data-view="records">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.8" y="3.8" width="14.4" height="12.4" rx="2.2"/><path d="M2.8 8.2h14.4M8 8.2v8M12.4 8.2v8"/></svg>
+        <span>Records</span>
+      </button>
+      <button class="rail-item" type="button" data-view="device">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5.4" y="5.4" width="9.2" height="9.2" rx="2.2"/><path d="M8 2.8v2.6M12 2.8v2.6M8 14.6v2.6M12 14.6v2.6M2.8 8h2.6M2.8 12h2.6M14.6 8h2.6M14.6 12h2.6"/></svg>
+        <span>Device</span>
+      </button>
+    </nav>
+    <div class="rail-foot">
+      <button class="rail-item" id="aboutBtn" type="button" title="where these numbers come from">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="M7.7 7.9a2.35 2.35 0 1 1 3.6 2c-.8.5-1.3 1-1.3 1.9"/><circle cx="10" cy="14.1" r=".7" fill="currentColor" stroke="none"/></svg>
+        <span>About</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <div class="brand">
+        <div class="bname">Body<span>Watch</span></div>
+        <span class="crumb" id="moduleName">Overview</span>
+      </div>
+      <span class="tag warn" id="stateTag" hidden>watch not reachable</span>
+      <nav class="tabs" id="tabs" role="tablist" aria-label="Module tabs"></nav>
+      <span class="spacer"></span>
+      <span class="meta" id="syncMeta" title="local service">connecting…</span>
+      <button class="btn" id="syncBtn">sync now</button>
+    </header>
+
+    <div class="view" id="view-overview">
+  <div class="grid">
+    <svg class="leaders" id="leaders" aria-hidden="true">
+      <path id="leadPath" fill="none" stroke="rgba(47,224,224,.38)" stroke-width="1" stroke-dasharray="2 4"></path>
+      <circle id="leadDot" r="3" fill="none" stroke="rgba(47,224,224,.75)" stroke-width="1.2"></circle>
+      <g id="leadWatch" hidden>
+        <path id="leadWatchPath" fill="none" stroke="rgba(47,224,224,.30)" stroke-width="1" stroke-dasharray="2 4"></path>
+        <circle id="leadWatchDot" r="2.5" fill="none" stroke="rgba(47,224,224,.62)" stroke-width="1"></circle>
+        <text id="leadWatchText" fill="#8496b0" font-family="Rajdhani, sans-serif" font-size="11"
+              letter-spacing="1.1"></text>
+      </g>
+    </svg>
+
+    <div class="col left">
+
+      <section class="hero brackets" id="heroCard">
+        <div class="hero-top">
+          <span class="eyebrow">heart rate · now</span>
+          <span class="stamp" id="bpmStamp">waiting for a sample</span>
+        </div>
+        <div class="hero-num">
+          <b id="bpmNow">—</b><small>bpm</small>
+          <i class="beat" id="beatDot" style="opacity:.25"></i>
+        </div>
+        <p class="hero-note" id="statusLine">Reading your watch — one connection at a time.</p>
+      </section>
+
+      <div class="pair">
+        <article class="card">
+          <span class="eyebrow">night resting · 00–07</span>
+          <div class="card-num"><b id="nightNow">—</b><small>bpm</small></div>
+          <span class="card-note" id="nightNote">wear it overnight</span>
+        </article>
+        <article class="card">
+          <span class="eyebrow">steps today</span>
+          <div class="card-num"><b id="stepsNow">—</b><small>steps</small></div>
+          <span class="card-note" id="stepsNote">no daily total yet</span>
+        </article>
+      </div>
+
+      <article class="panel pulse-panel">
+        <div class="ph">
+          <span class="lbl">pulse · recorded trace</span>
+          <span class="val" id="pulseRange">—</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="pulseChart"></canvas>
+          <div class="empty" id="pulseEmpty">no heart-rate history yet</div>
+        </div>
+      </article>
+
+      <article class="panel bars-panel">
+        <div class="ph">
+          <span class="lbl">steps · last 7 days</span>
+          <span class="val" id="stepsHead">—</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="stepsChart"></canvas>
+          <div class="empty" id="stepsEmpty">no daily totals yet</div>
+        </div>
+      </article>
+
+      <article class="panel trend-panel">
+        <div class="ph">
+          <span class="lbl">night resting · per night</span>
+          <span class="val" id="trendHead">—</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="trendChart"></canvas>
+          <div class="empty" id="trendEmpty">no completed night yet</div>
+        </div>
+      </article>
+
+      <footer class="signals"><span id="signals">collecting…</span><span class="disclaimer">Not a medical device.</span></footer>
+
+    </div>
+
+    <div class="col">
+      <div class="stage brackets">
+        <div class="grid-lines"></div>
+
+        <div class="figure" id="figureHost">
+          <canvas id="bodyCanvas"></canvas>
+          <svg viewBox="86 30 248 786" fill="none" id="fallbackBody" role="img"
+               aria-label="Body view: heart and legs are the measured regions">
+            <defs>
+              <linearGradient id="bodyFill" x1="0" y1="0" x2="0" y2="1">
+                <stop stop-color="#7fd6dd" stop-opacity=".13"/>
+                <stop offset=".6" stop-color="#2fe0e0" stop-opacity=".05"/>
+                <stop offset="1" stop-color="#2fe0e0" stop-opacity=".02"/>
+              </linearGradient>
+              <linearGradient id="legLight" x1="0" y1="0" x2="0" y2="1">
+                <stop stop-color="#2fe0e0" stop-opacity=".28"/>
+                <stop offset=".35" stop-color="#2fe0e0" stop-opacity=".9"/>
+                <stop offset="1" stop-color="#b6fffb" stop-opacity="1"/>
+              </linearGradient>
+              <linearGradient id="heartFill" x1="0" y1="0" x2="1" y2="1">
+                <stop stop-color="#ff8a8c"/><stop offset=".5" stop-color="#e8484a"/>
+                <stop offset="1" stop-color="#8c1220"/>
+              </linearGradient>
+              <radialGradient id="heartHalo">
+                <stop stop-color="#e8484a" stop-opacity=".55"/>
+                <stop offset=".5" stop-color="#e8484a" stop-opacity=".18"/>
+                <stop offset="1" stop-color="#e8484a" stop-opacity="0"/>
+              </radialGradient>
+              <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
+                <feGaussianBlur stdDeviation="7" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+              <filter id="tightGlow" x="-60%" y="-60%" width="220%" height="220%">
+                <feGaussianBlur stdDeviation="2.6" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <path d="M168 158 150 176 143 212 149 268 156 330 166 380q44 18 88 0l10-50 7-62 6-56-7-36-18-18q-42-9-84 0Z" fill="url(#bodyFill)"/>
+            <ellipse cx="210" cy="82" rx="35" ry="43" fill="url(#bodyFill)"/>
+            <g stroke="rgba(168,238,240,.42)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <ellipse cx="210" cy="82" rx="35" ry="43"/>
+              <path d="M189 107q21 19 42 0"/><path d="M198 122v24M222 122v24"/>
+              <path d="M186 149q24 11 48 0"/>
+              <path d="M168 158 150 176 143 212 149 268 156 330 166 380q44 18 88 0l10-50 7-62 6-56-7-36-18-18q-42-9-84 0Z"/>
+              <path d="M166 206q44 14 88 0M163 230q47 16 94 0M164 254q46 14 92 0M169 278q41 12 82 0"/>
+              <path d="M210 178v106"/><path d="M210 298v76" stroke-dasharray="3 5"/>
+              <path d="M176 376q34 22 68 0"/><circle cx="184" cy="386" r="7"/><circle cx="236" cy="386" r="7"/>
+              <path d="M152 174q-18 34-24 74t-10 82q-1 20-1 34"/>
+              <path d="M268 174q18 34 24 74t10 82q1 20 1 34"/>
+              <path d="M119 366q-4 34 2 56 1 8 8 8t8-8q3-16 2-30"/>
+              <path d="M301 366q4 34-2 56-1 8-8 8t-8-8q-3-16-2-30"/>
+              <path d="M184 392q-6 58-7 116t4 132q1 42 2 82"/>
+              <path d="M236 392q6 58 7 116t-4 132q-1 42-2 82"/>
+              <path d="M173 640q12 8 24 1M247 640q-12 8-24 1"/>
+              <path d="M183 780q-3 12-13 18-6 4 2 6h30"/>
+              <path d="M237 780q3 12 13 18 6 4-2 6h-30"/>
+            </g>
+            <g stroke="rgba(47,224,224,.20)" stroke-width="1.1" stroke-linecap="round" fill="none">
+              <path d="M172 174q18 8 35 2M248 174q-18 8-35 2"/>
+              <path d="M168 200q18 16 38 5M252 200q-18 16-38 5"/>
+              <path d="M186 300q24 8 48 0M186 320q24 8 48 0M188 340q22 7 44 0"/>
+              <path d="M170 292q4 34 12 60M250 292q-4 34-12 60"/>
+              <path d="M191 420q6 50 1 110M229 420q-6 50-1 110"/>
+              <path d="M190 690q6 40 1 85M230 690q-6 40-1 85"/>
+            </g>
+            <g id="legGlow" opacity=".55" stroke="url(#legLight)" stroke-width="3.6"
+               stroke-linecap="round" fill="none" filter="url(#softGlow)">
+              <path d="M184 392q-6 58-7 116t4 132q1 42 2 82"/>
+              <path d="M236 392q6 58 7 116t-4 132q-1 42-2 82"/>
+            </g>
+            <g id="heartGroup">
+              <circle cx="226" cy="252" r="46" fill="url(#heartHalo)"/>
+              <g filter="url(#tightGlow)">
+                <path d="M232 228c13 4 17 17 13 29-4 14-19 25-25 27-6-10-14-21-15-32-1-14 13-27 27-24Z" fill="url(#heartFill)"/>
+                <path d="M225 232q-2-14 8-18M220 235q-8-12-2-18" stroke="#ffc9cb" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M222 246q6 10 12 11" stroke="rgba(90,0,10,.55)" stroke-width="1.6" stroke-linecap="round"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="stage-foot">
+          <span><i style="background:#e8484a;box-shadow:0 0 10px #e8484a"></i><span id="legendHeart">heart — no measurement yet</span></span>
+          <span id="legendBonesWrap" hidden><i style="background:#a9d8e8;box-shadow:0 0 8px rgba(169,216,232,.7)"></i><span id="legendBones">skeleton — BodyParts3D reference</span></span>
+          <span><i style="background:#2fe0e0;box-shadow:0 0 10px #2fe0e0"></i><span id="legendSurface">surface — schematic fallback</span></span>
+        </div>
+      </div>
+
+      <section class="panel feed-panel" id="feedPanel" aria-label="Findings from your own data">
+        <div class="ph">
+          <span class="lbl">findings</span>
+          <span class="val" id="feedMeta">—</span>
+        </div>
+        <p class="feed-brief" id="feedBrief" hidden></p>
+        <div class="feed" id="feed"></div>
+      </section>
+    </div>
+  </div>
+    </div><!-- /view-overview -->
+
+    <div class="view" id="view-records" hidden>
+
+      <section class="subview" data-sub="days">
+        <article class="panel dense-panel">
+          <div class="ph">
+            <span class="lbl">daily totals · saved days</span>
+            <span class="val" id="daysMeta">—</span>
+          </div>
+          <div class="table-wrap" id="daysWrap" hidden>
+            <table class="data">
+              <thead><tr>
+                <th>Date</th><th class="num">Steps</th><th class="num">Distance</th>
+                <th class="num">Energy</th><th>Quality</th><th>Source</th>
+              </tr></thead>
+              <tbody id="daysBody"></tbody>
+            </table>
+          </div>
+          <div class="empty-inline" id="daysEmpty">no daily totals yet — sync your watch</div>
+          <p class="table-note" id="daysNote" hidden>Newest report wins for each date. A day the watch was not worn shows zero steps and is marked “no wear”.</p>
+        </article>
+      </section>
+
+      <section class="subview" data-sub="nights" hidden>
+        <article class="panel dense-panel">
+          <div class="ph">
+            <span class="lbl">inferred sleep · per night</span>
+            <span class="val" id="nightsMeta">—</span>
+          </div>
+          <div class="table-wrap" id="nightsWrap" hidden>
+            <table class="data">
+              <thead><tr>
+                <th>Night</th><th>Inferred window</th><th class="num">In bed</th>
+                <th class="num">HR coverage</th><th>Basis</th>
+              </tr></thead>
+              <tbody id="nightsBody"></tbody>
+            </table>
+          </div>
+          <div class="empty-inline" id="nightsEmpty">no inferred nights yet — wear the watch overnight</div>
+          <p class="table-note" id="nightsNote" hidden>Windows are <b>estimated</b> from night heart rate and stillness at 5-minute resolution. The watch's own sleep records are not usable. HR coverage is the share of 20:00–12:00 slots that had a heart-rate sample. Not a sleep study.</p>
+        </article>
+      </section>
+
+      <section class="subview" data-sub="sources" hidden>
+        <article class="panel dense-panel">
+          <div class="ph">
+            <span class="lbl">collection sources · local SQLite</span>
+            <span class="val" id="sourcesMeta">—</span>
+          </div>
+          <div class="table-wrap" id="sourcesWrap" hidden>
+            <table class="data">
+              <thead><tr>
+                <th>Source</th><th class="num">Snapshots</th><th>Last seen</th>
+                <th class="num">Age</th><th>State</th>
+              </tr></thead>
+              <tbody id="sourcesBody"></tbody>
+            </table>
+          </div>
+          <div class="empty-inline" id="sourcesEmpty">no saved snapshots yet — sync your watch</div>
+          <div class="merge-lines" id="mergeLines" hidden></div>
+          <p class="table-note" id="sourcesNote" hidden>Each sync saves a snapshot. Readings are merged across snapshots: the newest report wins per heart-rate slot and per calendar day; older snapshots only fill what the newest no longer covers.</p>
+        </article>
+      </section>
+
+    </div>
+
+    <div class="view" id="view-device" hidden>
+
+      <section class="subview" data-sub="watch">
+        <article class="panel dense-panel">
+          <div class="ph">
+            <span class="lbl">watch · last snapshot</span>
+            <span class="val" id="watchMeta">—</span>
+          </div>
+          <div class="dense-grid" id="watchTiles"></div>
+          <div class="empty-inline" id="watchEmpty" hidden>no watch snapshot yet — sync your watch</div>
+        </article>
+        <article class="panel dense-panel">
+          <div class="ph">
+            <span class="lbl">local service · sync loop</span>
+            <span class="val" id="loopMeta">—</span>
+          </div>
+          <div class="dense-grid" id="loopTiles"></div>
+        </article>
+      </section>
+
+      <section class="subview" data-sub="quality" hidden>
+        <article class="panel dense-panel">
+          <div class="ph">
+            <span class="lbl">data quality · merged readings</span>
+            <span class="val" id="qualityMeta">—</span>
+          </div>
+          <div class="dense-grid" id="qualityTiles"></div>
+          <p class="table-note">Each sync re-sends a rolling window. The app keeps the newest report per heart-rate slot and per calendar day, counts where snapshots disagreed, and marks any reading older than the stale threshold. Slot mapping is the decoder's 5-minute layout — it has not been verified against the manufacturer's app.</p>
+        </article>
+      </section>
+
+      <section class="subview" data-sub="limits" hidden>
+        <article class="panel dense-panel">
+          <div class="ph">
+            <span class="lbl">not measurable on this watch</span>
+            <span class="val" id="limitsMeta">—</span>
+          </div>
+          <ul class="limit-list" id="limitList"></ul>
+          <div class="empty-inline" id="limitsEmpty" hidden>capability notes unavailable — the local engine has not reported yet</div>
+          <p class="table-note" id="limitsNote" hidden>The watch is used for heart rate, steps, battery and (by inference only) sleep. Anything listed above has no reading tile anywhere in BodyWatch — it is named here instead of being estimated.</p>
+        </article>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<dialog id="about">
+  <h2 tabindex="-1" autofocus>where these numbers come from</h2>
+  <ul>
+    <li><b>Heart rate</b> — the watch stores one value per 5-minute slot, roughly two days of history. Zero means “not worn”, never 0 bpm.</li>
+    <li><b>Offline</b> — the readings above still come from your watch through the local service. Only the chart library and the 3D viewer are fetched from the internet; without them each panel says so and a schematic figure stands in for the body.</li>
+    <li><b>Night resting</b> — median of 00:00–07:00 samples, at least 12 slots per night. It is your own baseline, not a population chart.</li>
+    <li><b>Steps</b> — the watch's daily counter. The reference range comes from Paluch 2022 (steps vs all-cause mortality); wrist counters differ from research hip counters by roughly 20%.</li>
+    <li><b>Sleep</b> — <b>inferred</b> from low heart rate and stillness. The watch's own sleep records are not usable. Treat it as a rough window, not a sleep study.</li>
+    <li><b>Summary line</b> — the sentence above the findings is written on this computer by a fixed template from the findings' numbers only: no AI model, no raw readings. It never diagnoses or advises treatment, and names a clinician only when a heart-rate change persists. Tests check its wording.</li>
+    <li><b>Saved records</b> — <b>Records</b> lists the days, inferred nights and snapshot sources stored locally; <b>Device</b> shows the watch facts, merge counts and what the watch cannot measure.</li>
+    <li><b>Not measured at all</b> — ECG, blood oxygen, blood pressure, temperature, HRV. No reading tile exists for them because there is no data; <b>Device → Not measurable</b> lists why.</li>
+    <li>Nothing here is a diagnosis. The app compares you with you, and says “building” when the data is too thin.</li>
+    <li class="src">Built with <b>Chart.js</b> (MIT), <b>three.js</b> (MIT) and <b>Rajdhani</b> (SIL OFL 1.1) — loaded from public CDNs, not bundled. The body surface, skeleton and heart are <b>BodyParts3D 4.0</b> geometry © The Database Center for Life Science, licensed CC BY 4.0; axes/units converted to metres and the mesh simplified, the skeleton shipped as a compact bone-only pack derived from the same atlas; in this app the pubic area of the skin is faded in the shader so the figure stays neutral. The viewer code is MIT (human-atlas). Full notice: <code>models/ATTRIBUTION.md</code>.</li>
+  </ul>
+  <form method="dialog"><button class="btn">close</button></form>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+
+<script>
+/* ==================================================================
+   Chart.js defaults
+   ================================================================== */
+const CY = "#2fe0e0", CY_DIM = "rgba(27,127,134,.55)", RED = "#e8484a", WATCH = "#e8b64a";
+const $ = id => document.getElementById(id);
+const pad2 = n => String(n).padStart(2, "0");
+const fmtClock = d => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+const fmtDay = d => d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
+
+if (window.Chart) {
+  Chart.defaults.font.family = "Rajdhani, Segoe UI, sans-serif";
+  Chart.defaults.font.size = 11;
+  Chart.defaults.font.weight = 600;
+  Chart.defaults.color = "rgba(125,148,155,1)";
+  Chart.defaults.borderColor = "rgba(125,148,155,.14)";
+  Chart.defaults.animation = false;
+  Chart.defaults.plugins.tooltip.backgroundColor = "rgba(6,16,20,.94)";
+  Chart.defaults.plugins.tooltip.borderColor = "rgba(47,224,224,.28)";
+  Chart.defaults.plugins.tooltip.borderWidth = 1;
+  Chart.defaults.plugins.tooltip.cornerRadius = 4;
+  Chart.defaults.plugins.tooltip.padding = 6;
+  Chart.defaults.plugins.tooltip.titleColor = "rgba(125,148,155,1)";
+  Chart.defaults.plugins.tooltip.bodyColor = "#eaf6f7";
+  Chart.defaults.plugins.tooltip.titleFont = { size: 11, weight: "600", family: "Rajdhani, sans-serif" };
+  Chart.defaults.plugins.tooltip.bodyFont = { size: 12, weight: "600", family: "Rajdhani, sans-serif" };
+}
+
+function areaFill(ctx, rgbaTop) {
+  const { chart } = ctx;
+  const { ctx: c, chartArea } = chart;
+  if (!chartArea) return rgbaTop;
+  const g = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+  g.addColorStop(0, rgbaTop);
+  g.addColorStop(1, "rgba(47,224,224,0)");
+  return g;
+}
+
+const CY_RGB = "47,224,224";
+const INK_3 = "rgba(125,148,155,1)";
+const NIGHT_LABEL = { weekday: "short" };
+const DAY_FULL = { weekday: "long", day: "2-digit", month: "short" };
+
+function dayKey(d) {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function lastDays(n) {
+  const now = new Date(), out = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    out.push({ date: d, key: dayKey(d) });
+  }
+  return out;
+}
+
+/* ---------- chart ornaments ----------
+   No axis furniture: the y range is the data range, so a "0" or a
+   "10,000" tick would be a lie. The two reference lines that matter are
+   drawn directly: heart-rate min/max, and the 7,000 step mark. */
+
+const pulseGuides = {
+  id: "pulseGuides",
+  beforeDatasetsDraw(chart) {
+    const { ctx, chartArea, scales } = chart;
+    const data = chart.data.datasets[0].data;
+    if (!chartArea || data.length < 2) return;
+    let lo = 0, hi = 0;
+    data.forEach((p, i) => { if (p.y < data[lo].y) lo = i; if (p.y > data[hi].y) hi = i; });
+    const px = i => scales.x.getPixelForValue(data[i].x);
+    const py = i => scales.y.getPixelForValue(data[i].y);
+    ctx.save();
+    ctx.setLineDash([2, 5]);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = `rgba(${CY_RGB},.20)`;
+    for (const i of [lo, hi]) {
+      const y = Math.round(py(i)) + .5;
+      ctx.beginPath(); ctx.moveTo(chartArea.left, y); ctx.lineTo(chartArea.right, y); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.strokeStyle = `rgba(${CY_RGB},.55)`;
+    for (const i of [lo, hi]) {
+      ctx.beginPath(); ctx.arc(px(i), py(i), 2.2, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  },
+  afterDatasetsDraw(chart) {
+    const { ctx, chartArea, scales } = chart;
+    const data = chart.data.datasets[0].data;
+    if (!data.length || !chartArea) return;
+    const last = data[data.length - 1];
+    const x = Math.min(scales.x.getPixelForValue(last.x), chartArea.right - 1);
+    const y = scales.y.getPixelForValue(last.y);
+    ctx.save();
+    ctx.strokeStyle = `rgba(${CY_RGB},.30)`;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "#2fe0e0";
+    ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+};
+
+const stepFill = ctx => ctx.dataIndex === ctx.chart.data.labels.length - 1
+  ? "rgba(47,224,224,.85)" : "rgba(47,224,224,.30)";
+
+const stepsMarks = {
+  id: "stepsMarks",
+  beforeDatasetsDraw(chart) {
+    const { ctx, chartArea, scales } = chart;
+    const data = chart.data.datasets[0].data;
+    if (!chartArea) return;
+    const base = Math.round(scales.y.getPixelForValue(0));
+    chart.data.labels.forEach((_, i) => {
+      const v = data[i];
+      if (v != null && v !== 0) return;
+      const x = scales.x.getPixelForValue(i);
+      ctx.fillStyle = v === 0
+        ? (i === data.length - 1 ? "rgba(47,224,224,.85)" : "rgba(47,224,224,.30)")
+        : "rgba(125,148,155,.22)";
+      ctx.fillRect(x - 4, base - 2, 8, 2);
+    });
+  },
+  afterDatasetsDraw(chart) {
+    const { ctx, chartArea, scales } = chart;
+    if (!chartArea) return;
+    /* a very small day still gets a visible stub, so the slot reads as
+       "started" rather than "empty" — the tooltip keeps the exact number */
+    const base = scales.y.getPixelForValue(0);
+    chart.data.datasets[0].data.forEach((v, i) => {
+      if (!v) return;
+      if (base - scales.y.getPixelForValue(v) >= 3) return;
+      const x = scales.x.getPixelForValue(i);
+      const w = Math.min(38, (chartArea.width / 7) * 0.44);
+      ctx.fillStyle = i === chart.data.datasets[0].data.length - 1
+        ? "rgba(47,224,224,.85)" : "rgba(47,224,224,.30)";
+      ctx.fillRect(x - w / 2, base - 3, w, 3);
+    });
+    const y = Math.round(scales.y.getPixelForValue(7000)) + .5;
+    if (y <= chartArea.top + 1 || y >= chartArea.bottom - 1) return;
+    ctx.save();
+    ctx.setLineDash([3, 4]);
+    ctx.strokeStyle = "rgba(125,148,155,.38)";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(chartArea.left, y); ctx.lineTo(chartArea.right, y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = "rgba(125,148,155,.55)";
+    ctx.beginPath(); ctx.moveTo(chartArea.right + 4, y); ctx.lineTo(chartArea.right + 8, y); ctx.stroke();
+    ctx.font = "600 11px Rajdhani, sans-serif";
+    ctx.fillStyle = INK_3;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("7,000", chartArea.right + 11, y + .5);
+    ctx.restore();
+  }
+};
+
+const nightBand = {
+  id: "nightBand",
+  beforeDatasetsDraw(chart) {
+    const { ctx, chartArea, scales } = chart;
+    if (!chartArea) return;
+    const data = chart.data.datasets[0].data;
+    const idx = data.map((v, i) => v == null ? -1 : i).filter(i => i >= 0);
+    if (idx.length < 2) return;
+    const vals = idx.map(i => data[i]);
+    const top = scales.y.getPixelForValue(Math.max(...vals));
+    const bottom = scales.y.getPixelForValue(Math.min(...vals));
+    if (bottom - top < 2) return;
+    /* the band covers measured nights only — never an empty calendar slot */
+    const x0 = Math.max(chartArea.left, scales.x.getPixelForValue(idx[0]) - 8);
+    const x1 = Math.min(chartArea.right, scales.x.getPixelForValue(idx[idx.length - 1]) + 8);
+    if (x1 - x0 < 4) return;
+    ctx.save();
+    ctx.fillStyle = `rgba(${CY_RGB},.045)`;
+    ctx.fillRect(x0, top, x1 - x0, bottom - top);
+    ctx.setLineDash([2, 4]);
+    ctx.strokeStyle = `rgba(${CY_RGB},.16)`;
+    ctx.lineWidth = 1;
+    for (const y of [Math.round(top) + .5, Math.round(bottom) + .5]) {
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+    }
+    ctx.restore();
+  }
+};
+
+/* ---------- pulse ---------- */
+let pulseMarks = [];
+
+const pulseChart = window.Chart ? new Chart($("pulseChart"), {
+  type: "line",
+  data: {
+    datasets: [{
+      data: [],
+      borderColor: CY,
+      borderWidth: 1.5,
+      pointRadius: 0,
+      pointHoverRadius: 3,
+      pointHoverBackgroundColor: CY,
+      pointHoverBorderWidth: 0,
+      tension: .22,
+      cubicInterpolationMode: "monotone",
+      fill: true,
+      backgroundColor: ctx => areaFill(ctx, "rgba(47,224,224,.18)")
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    parsing: false,
+    normalized: true,
+    layout: { padding: { top: 2, right: 8 } },
+    interaction: { mode: "index", intersect: false },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        displayColors: false,
+        callbacks: {
+          title: items => new Date(items[0].raw.x).toLocaleString("en-GB",
+            { weekday: "short", hour: "2-digit", minute: "2-digit" }),
+          label: item => Number.isFinite(item.raw.y) ? `${Math.round(item.raw.y)} bpm` : ""
+        }
+      }
+    },
+    scales: {
+      x: {
+        type: "linear",
+        grid: { display: false },
+        border: { display: false },
+        afterBuildTicks(axis) {
+          axis.ticks = pulseMarks.map(value => ({ value }));
+        },
+        ticks: {
+          maxRotation: 0, autoSkip: false, padding: 4, font: { size: 11 },
+          callback(value) {
+            const d = new Date(Number(value));
+            if (d.getMinutes() !== 0) return "";
+            if (d.getHours() === 0) return d.toLocaleDateString("en-GB", NIGHT_LABEL);
+            if (d.getHours() === 12) return "12:00";
+            return "";
+          }
+        }
+      },
+      y: {
+        min: 40, max: 160,
+        grid: { display: false }, border: { display: false }, ticks: { display: false }
+      }
+    }
+  },
+  plugins: [pulseGuides]
+}) : null;
+
+/* ---------- steps ---------- */
+const stepsChart = window.Chart ? new Chart($("stepsChart"), {
+  type: "bar",
+  data: {
+    labels: [],
+    datasets: [{
+      data: [],
+      borderRadius: 2,
+      borderSkipped: false,
+      borderWidth: 0,
+      maxBarThickness: 46,
+      categoryPercentage: .62,
+      barPercentage: .88,
+      backgroundColor: stepFill
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    layout: { padding: { top: 4, right: 46 } },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        displayColors: false,
+        callbacks: {
+          title: items => stepsChart.$full?.[items[0].dataIndex] || "",
+          label: item => `${Number(item.raw).toLocaleString("en-US")} steps`
+        }
+      }
+    },
+    scales: {
+      x: {
+        grid: { display: false },
+        border: { display: false },
+        ticks: { maxRotation: 0, autoSkip: false, padding: 4, font: { size: 11 } }
+      },
+      y: {
+        min: 0, max: 8000,
+        grid: { display: false }, border: { display: false }, ticks: { display: false }
+      }
+    }
+  },
+  plugins: [stepsMarks]
+}) : null;
+
+/* ---------- nightly resting ---------- */
+const trendChart = window.Chart ? new Chart($("trendChart"), {
+  type: "line",
+  data: {
+    labels: [],
+    datasets: [{
+      data: [],
+      borderColor: "rgba(47,224,224,.42)",
+      borderWidth: 1,
+      pointRadius: 3.2,
+      pointHoverRadius: 4.2,
+      pointBorderWidth: 0,
+      pointBackgroundColor: CY,
+      tension: 0,
+      spanGaps: false,
+      fill: false
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    layout: { padding: { top: 6, right: 8 } },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        displayColors: false,
+        callbacks: { label: item => `${item.formattedValue} bpm` }
+      }
+    },
+    scales: {
+      x: {
+        grid: { display: false },
+        border: { display: false },
+        ticks: { maxRotation: 0, autoSkip: false, padding: 4, font: { size: 11 } }
+      },
+      y: {
+        min: 50, max: 90,
+        grid: { display: false }, border: { display: false }, ticks: { display: false }
+      }
+    }
+  },
+  plugins: [nightBand]
+}) : null;
+
+/* ==================================================================
+   live data
+   ================================================================== */
+let DATA = null;
+let lastBpm = 72;
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let firstPaint = true;
+
+/* number tick-up: once, on the first paint, ~half a second */
+function countUp(el, value) {
+  const target = Number(value);
+  if (!Number.isFinite(target)) { el.textContent = value; return; }
+  if (reduced || !firstPaint) { el.textContent = target.toLocaleString("en-US"); return; }
+  const start = performance.now(), span = 520;
+  const frame = now => {
+    const t = Math.min(1, (now - start) / span);
+    const eased = 1 - Math.pow(1 - t, 3);
+    el.textContent = Math.round(target * eased).toLocaleString("en-US");
+    if (t < 1) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+function median(arr) {
+  const a = [...arr].sort((x, y) => x - y);
+  const m = a.length >> 1;
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+}
+
+/* python rounds .5 to the nearest even integer; match it so the card and
+   the per-night chart can never disagree by one bpm */
+const roundEven = v => {
+  const f = Math.floor(v), d = v - f;
+  if (d !== .5) return Math.round(v);
+  return f % 2 === 0 ? f : f + 1;
+};
+
+/* night medians straight from the 48 h trace, same rule as the engine:
+   00:00–07:00 local, at least 12 slots. */
+function nightlyMedians(hr) {
+  const byDay = new Map();
+  for (const [ts, bpm] of hr) {
+    const d = new Date(ts * 1000);
+    if (d.getHours() >= 7) continue;
+    const key = d.toDateString();
+    if (!byDay.has(key)) byDay.set(key, []);
+    byDay.get(key).push(bpm);
+  }
+  return [...byDay]
+    .filter(([, vals]) => vals.length >= 12)
+    .map(([key, vals]) => ({ date: new Date(key), value: roundEven(median(vals)) }))
+    .sort((a, b) => a.date - b.date)
+    .slice(-7);
+}
+
+/* neutral status line — no diagnosis, no "normal" verdicts.
+   It speaks about heart rate only: steps and sleep have their own cards, and a
+   low step count is not "outside your recent range". */
+function statusLine(ins) {
+  const by = id => ins.find(i => i.id === id);
+  const hrOnly = ["resting_hr", "illness"];
+  const flagged = hrOnly.map(by).find(i => i && i.status === "alert")
+                || hrOnly.map(by).find(i => i && i.status === "watch");
+  if (flagged && flagged.status === "alert")
+    return { level: "alert", text: "Outside your recent range — worth a slower day." };
+  if (flagged)
+    return { level: "watch", text: "Slightly outside your recent range." };
+  const building = ins.some(i => i.status === "building" || i.status === "insufficient");
+  return { level: "ok", text: building
+    ? "Synced · within your recent range — still learning your baseline."
+    : "Synced · within your recent range." };
+}
+
+/* ---------------- findings feed ----------------
+   wording comes from health.py (title/detail/note/evidence); the UI only
+   ranks, formats and labels. Nothing here diagnoses or gives advice. */
+const el = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+};
+const FEED_RANK = { alert: 5, watch: 4, ok: 3, building: 2, insufficient: 2, info: 1 };
+const FEED_METRIC = { resting_hr: 5, steps: 4, sleep_regular: 3, illness: 2, circadian: 1 };
+const STATUS_WORD = {
+  alert: "outside your usual range", watch: "worth a look", ok: "steady",
+  info: "exploratory", building: "still learning", insufficient: "still learning"
+};
+/* short forms for the quiet rows, where a cell is ~180px wide */
+const STATUS_SHORT = {
+  alert: "outside usual range", watch: "worth a look", ok: "steady",
+  info: "exploratory", building: "still learning", insufficient: "still learning"
+};
+const isLearning = ins => ins.status === "building" || ins.status === "insufficient";
+
+function confidenceLabel(ins) {
+  if (isLearning(ins)) return "still learning";
+  const c = Number(ins.confidence);
+  if (!Number.isFinite(c)) return "";
+  if (c >= 0.8) return "high confidence";
+  if (c >= 0.6) return "moderate confidence";
+  return "low confidence";
+}
+function progressText(ins) {
+  const have = ins.have || 0;
+  if (ins.need != null) return `Collecting: ${have} of ${ins.need} ${ins.need_unit || ""}`.trim();
+  return ins.note || "";
+}
+function fmtNum(v) {
+  if (v == null) return "—";
+  return Number.isInteger(v) ? v.toLocaleString("en-US") : String(v);
+}
+function feedOrder(a, b) {
+  return (FEED_RANK[b.status] || 0) - (FEED_RANK[a.status] || 0)
+      || (Number(b.confidence) || 0) - (Number(a.confidence) || 0)
+      || (FEED_METRIC[b.id] || 0) - (FEED_METRIC[a.id] || 0);
+}
+
+function quietItem(ins) {
+  const item = el("div", "fq");
+  item.title = [ins.title, ins.note, ins.evidence].filter(Boolean).join(" — ");
+  const row = el("div", "fq-row");
+  row.append(el("span", "fq-label", ins.title));
+  const val = el("span", "fq-value" + (ins.value == null ? " none" : ""));
+  if (ins.value != null) {
+    val.append(document.createTextNode(fmtNum(ins.value)));
+    if (ins.unit) val.append(el("small", null, ins.unit));
+  } else {
+    val.textContent = "—";
+  }
+  row.append(val);
+  const note = el("div", "fq-note");
+  if (isLearning(ins)) {
+    /* confidence word and gate progress share one short line so nothing is
+       cut off in the narrow column: "still learning · 4 of 7 nights" */
+    const have = ins.have || 0;
+    const unit = ins.need_unit || "";
+    note.append(el("span", "fq-learn",
+      ins.need != null ? `${confidenceLabel(ins)} · ${have} of ${ins.need} ${unit}`.trim()
+                       : `${confidenceLabel(ins)}${ins.note ? " · " + ins.note : ""}`));
+  } else {
+    note.append(el("span", null, STATUS_SHORT[ins.status] || ""));
+    note.append(el("span", "fq-conf", confidenceLabel(ins)));
+  }
+  item.append(row, note);
+  return item;
+}
+
+function renderFeed(ins, quality, narrator) {
+  const host = $("feed");
+  host.textContent = "";
+  const qTail = quality && quality.note ? String(quality.note).split(" · ").pop() : "";
+  $("feedMeta").textContent = quality && quality.value != null
+    ? `wear coverage ${quality.value}%${qTail ? ` · ${qTail}` : ""}`
+    : "no coverage yet";
+  /* the top tabs are a real filter over the findings feed */
+  const filter = current.tab.overview;
+  const all = (ins || []).filter(i => i && i.id !== "quality").slice().sort(feedOrder);
+  const items = filter === "all" ? all : all.filter(i => FEED_DOMAIN[i.id] === filter);
+
+  /* narrator: one validated paragraph from the findings list only; hidden
+     when the backend has none, when it is empty, when there are no findings,
+     or while a domain filter is narrowing the feed */
+  const brief = $("feedBrief");
+  const briefText = narrator && typeof narrator.text === "string" ? narrator.text.trim() : "";
+  const showBrief = !!briefText && items.length > 0 && filter === "all";
+  const level = showBrief && ["alert", "watch", "ok", "learning"].includes(narrator.level)
+    ? " " + narrator.level : "";
+  brief.className = "feed-brief" + level;
+  brief.hidden = !showBrief;
+  brief.textContent = showBrief ? briefText : "";
+  brief.title = showBrief ? briefText : "";
+
+  if (!items.length) {
+    host.classList.remove("solo");
+    host.append(el("div", "feed-empty", filter === "all"
+      ? "No findings yet — sync your watch to start collecting your baseline."
+      : `No ${FEED_FILTER_NOUN[filter] || filter} findings in this baseline yet.`));
+    return;
+  }
+  const top = items[0], rest = items.slice(1);
+  const learning = isLearning(top);
+  host.classList.toggle("solo", rest.length === 0);
+
+  const topEl = el("div", "feed-top");
+  if (top.evidence) topEl.title = top.evidence;
+  const title = el("div", "feed-title");
+  const dot = el("i", "feed-dot" + (top.status === "alert" ? " alert" : top.status === "watch" ? " watch" : ""));
+  title.append(dot, el("span", null, top.title), el("span", "feed-conf", confidenceLabel(top)));
+  topEl.append(title);
+
+  const row = el("div", "ft-row");
+  if (top.value != null) {
+    row.append(el("span", "ft-value", fmtNum(top.value)));
+    if (top.unit) row.append(el("span", "ft-unit", top.unit));
+    const label = learning ? progressText(top) : STATUS_WORD[top.status];
+    if (label) row.append(el("span", "ft-status " + (learning ? "" : top.status), label));
+  } else if (learning) {
+    row.append(el("span", "ft-value", progressText(top)));
+  } else {
+    row.append(el("span", "ft-value", "—"));
+  }
+  topEl.append(row);
+  if (top.detail) topEl.append(el("p", "ft-detail", top.detail));
+  host.append(topEl);
+
+  if (rest.length) {
+    const quiet = el("div", "feed-quiet");
+    rest.forEach(i => quiet.append(quietItem(i)));
+    host.append(quiet);
+  }
+}
+
+/* ---------------- modules: overview / records / device ----------------
+   The rail switches modules; the top tabs belong to the active module and
+   always change something real. Every value comes from the payload. */
+const VIEWS = {
+  overview: { name: "Overview", tabs: [
+    ["all", "All findings"], ["heart", "Heart"], ["movement", "Movement"], ["sleep", "Sleep"]] },
+  records: { name: "Records", tabs: [["days", "Days"], ["nights", "Nights"], ["sources", "Sources"]] },
+  device: { name: "Device", tabs: [["watch", "Watch"], ["quality", "Data quality"], ["limits", "Not measurable"]] },
+};
+const FEED_DOMAIN = { resting_hr: "heart", illness: "heart", circadian: "heart", steps: "movement", sleep_regular: "sleep" };
+const FEED_FILTER_NOUN = { heart: "heart", movement: "movement", sleep: "sleep" };
+const current = { view: "overview", tab: { overview: "all", records: "days", device: "watch" } };
+let FEED = { ins: [], quality: null, narrator: null };
+
+function tabCount(view, id) {
+  const d = DATA;
+  if (!d || !d.ok) return null;
+  if (view === "overview") {
+    const ins = (d.coach && d.coach.insights) || [];
+    return ins.filter(i => i && i.id !== "quality" && (id === "all" || FEED_DOMAIN[i.id] === id)).length;
+  }
+  if (view === "records") {
+    if (id === "days") return (d.days || []).length;
+    if (id === "nights") return (d.coach_nights || []).length;
+    if (id === "sources") return ((d.quality && d.quality.sources) || []).length;
+  }
+  return null;
+}
+
+function renderTabs() {
+  const def = VIEWS[current.view];
+  $("moduleName").textContent = def.name;
+  const nav = $("tabs");
+  nav.textContent = "";
+  def.tabs.forEach(([id, label]) => {
+    const on = current.tab[current.view] === id;
+    const b = el("button", "tab" + (on ? " on" : ""), label);
+    b.type = "button";
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", on ? "true" : "false");
+    const n = tabCount(current.view, id);
+    if (n != null) b.append(el("span", "tab-n", String(n)));
+    b.addEventListener("click", () => setTab(id));
+    nav.append(b);
+  });
+}
+
+function applySubviews() {
+  document.querySelectorAll(".subview").forEach(pane => {
+    const owner = pane.closest(".view").id.replace(/^view-/, "");
+    pane.hidden = current.tab[owner] !== pane.dataset.sub;
+  });
+}
+
+function hashFor() {
+  const first = VIEWS[current.view].tabs[0][0];
+  const tab = current.tab[current.view];
+  return "#" + current.view + (tab && tab !== first ? "/" + tab : "");
+}
+
+function writeHash() {
+  const want = hashFor();
+  if (location.hash === want || (!location.hash && want === "#overview")) return;
+  try { history.replaceState(null, "", want); } catch (_) { location.hash = want; }
+}
+
+function setView(view, tab) {
+  if (!VIEWS[view]) view = "overview";
+  current.view = view;
+  if (tab && VIEWS[view].tabs.some(t => t[0] === tab)) current.tab[view] = tab;
+  document.querySelectorAll(".rail-item[data-view]").forEach(b => {
+    const on = b.dataset.view === view;
+    b.classList.toggle("on", on);
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  document.querySelectorAll(".view").forEach(v => { v.hidden = v.id !== "view-" + view; });
+  applySubviews();
+  renderTabs();
+  writeHash();
+  if (view === "overview") requestAnimationFrame(() => {
+    updateLeader();
+    [pulseChart, stepsChart, trendChart].forEach(c => { if (c) c.resize(); });
+  });
+}
+
+function setTab(id) {
+  const view = current.view;
+  if (!VIEWS[view].tabs.some(t => t[0] === id)) return;
+  current.tab[view] = id;
+  if (view === "overview") renderFeed(FEED.ins, FEED.quality, FEED.narrator);
+  else applySubviews();
+  renderTabs();
+  writeHash();
+}
+
+function readHash() {
+  const parts = location.hash.replace(/^#/, "").split("/");
+  return { view: VIEWS[parts[0]] ? parts[0] : "overview", tab: parts[1] || null };
+}
+
+/* ---------- records + device formatters (payload only, no new analytics) ---------- */
+function fmtLongDate(iso) {
+  const d = new Date(String(iso).slice(0, 10) + "T00:00:00");
+  return Number.isNaN(d.getTime()) ? String(iso || "—")
+    : d.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+}
+function fmtDateTime(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) + " · " + fmtClock(d);
+}
+function fmtMins(m) {
+  const n = Math.round(Number(m));
+  if (m == null || !Number.isFinite(n)) return "—";
+  if (n < 60) return `${n} min`;
+  const h = Math.floor(n / 60), r = n % 60;
+  return r ? `${h} h ${r} min` : `${h} h`;
+}
+function fmtKm(m) {
+  if (m == null || !Number.isFinite(Number(m))) return "—";
+  return (Number(m) / 1000).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " km";
+}
+function td(text, cls) {
+  const c = document.createElement("td");
+  if (cls) c.className = cls;
+  c.textContent = text == null || text === "" ? "—" : String(text);
+  return c;
+}
+function tr(cells) {
+  const row = document.createElement("tr");
+  cells.forEach(c => row.append(c));
+  return row;
+}
+function tile(label, value, note, cls) {
+  const t = el("div", "tile" + (cls ? " " + cls : ""));
+  t.append(el("span", "k", label), el("span", "v", value == null || value === "" ? "—" : String(value)));
+  if (note) t.append(el("span", "s", note));
+  return t;
+}
+
+function renderRecords(data) {
+  const ok = data && data.ok;
+  const days = ok ? (data.days || []).slice().reverse() : [];
+  const nights = ok ? (data.coach_nights || []) : [];
+  const q = (ok && data.quality) || null;
+  const sources = (q && q.sources) || [];
+
+  /* days */
+  const daysBody = $("daysBody");
+  daysBody.textContent = "";
+  days.forEach(d => {
+    const worn = d.quality !== "no-wear";
+    daysBody.append(tr([
+      td(fmtLongDate(d.date), "strong"),
+      td(Number(d.steps || 0).toLocaleString("en-US"), "num"),
+      td(fmtKm(d.dist_m || 0), "num"),
+      td(Number(d.kcal || 0).toLocaleString("en-US") + " kcal", "num"),
+      td(worn ? "recorded" : "no wear", worn ? "" : "amber"),
+      td(d.source || "—", "dim"),
+    ]));
+  });
+  $("daysWrap").hidden = !days.length;
+  $("daysEmpty").hidden = !!days.length;
+  $("daysNote").hidden = !days.length;
+  $("daysMeta").textContent = days.length
+    ? `${days.length} saved day${days.length === 1 ? "" : "s"} · newest first` : "no days saved";
+
+  /* nights — always inferred, always labelled */
+  const nightsBody = $("nightsBody");
+  nightsBody.textContent = "";
+  nights.forEach(n => {
+    const s = n.sleep;
+    const cells = [td(fmtLongDate(n.date), "strong")];
+    if (s && s.start != null && s.end != null) {
+      cells.push(td(`${fmtClock(new Date(s.start * 1000))} – ${fmtClock(new Date(s.end * 1000))}`));
+      cells.push(td(fmtMins(s.mins), "num"));
+    } else {
+      cells.push(td("no window", "dim"), td("—", "num"));
+    }
+    cells.push(td(n.cover != null ? Math.round(n.cover * 100) + "%" : "—", "num"));
+    cells.push(td("estimated", "est"));
+    nightsBody.append(tr(cells));
+  });
+  $("nightsWrap").hidden = !nights.length;
+  $("nightsEmpty").hidden = !!nights.length;
+  $("nightsNote").hidden = !nights.length;
+  $("nightsMeta").textContent = nights.length
+    ? `${nights.length} night${nights.length === 1 ? "" : "s"} · newest first` : "no nights saved";
+
+  /* sources + merge counts */
+  const srcBody = $("sourcesBody");
+  srcBody.textContent = "";
+  sources.forEach(s => {
+    srcBody.append(tr([
+      td(s.id || "—", "strong"),
+      td(Number(s.snapshots || 0).toLocaleString("en-US"), "num"),
+      td(fmtDateTime(s.last_seen)),
+      td(s.age_min != null ? fmtMins(s.age_min) : "—", "num"),
+      td(s.stale ? "stale" : "fresh", s.stale ? "amber" : ""),
+    ]));
+  });
+  $("sourcesWrap").hidden = !sources.length;
+  $("sourcesEmpty").hidden = !!sources.length;
+  $("sourcesMeta").textContent = sources.length
+    ? `${sources.length} source${sources.length === 1 ? "" : "s"}` : "no sources saved";
+  const merge = $("mergeLines");
+  merge.textContent = "";
+  if (q) {
+    const miss = Array.isArray(q.daily_missing) ? q.daily_missing : [];
+    const line = (label, text) => {
+      const p = document.createElement("p");
+      p.style.margin = "0";
+      p.append(el("b", null, label), document.createTextNode(text));
+      return p;
+    };
+    merge.append(
+      line("Heart rate", `${fmtNum(q.hr_points)} slots · ${fmtNum(q.hr_reports)} reports · ${fmtNum(q.hr_conflicts)} conflicts · ${fmtNum(q.hr_gaps)} gaps (longest ${fmtMins(q.hr_longest_gap_min)})`),
+      line("Daily totals", `${days.length} date${days.length === 1 ? "" : "s"} · ${fmtNum(q.daily_reports)} reports · ${fmtNum(q.daily_conflicts)} conflicts · missing days: ${miss.length ? miss.join(", ") : "none"}`),
+    );
+  }
+  merge.hidden = !q;
+  $("sourcesNote").hidden = !sources.length;
+}
+
+function renderDevice(data) {
+  const ok = data && data.ok;
+  const dev = (ok && data.device) || {};
+  const st = (data && data.state) || {};
+  const q = (ok && data.quality) || null;
+  const eng = (ok && data.coach) || {};
+
+  /* watch · last snapshot */
+  const wt = $("watchTiles");
+  wt.textContent = "";
+  if (ok) {
+    wt.append(
+      tile("Battery", dev.battery == null ? "—" : `${dev.battery}%`, "last snapshot"),
+      tile("Steps today", dev.steps_today == null ? "—" : Number(dev.steps_today).toLocaleString("en-US"), "since midnight"),
+      tile("Distance today", fmtKm(dev.dist_today), "since midnight"),
+      tile("Energy today", dev.kcal_today == null ? "—" : `${Number(dev.kcal_today).toLocaleString("en-US")} kcal`, "since midnight"),
+      tile("Firmware", dev.firmware || "—", "reported by the watch"),
+      tile("Software", dev.software || "—", "reported by the watch"),
+      tile("Source", dev.source || "—", "collector that read it"),
+      tile("Address", dev.address || "—", "watch Bluetooth address"),
+      tile("Last reading", fmtDateTime(dev.last_seen), dev.quality ? `snapshot quality · ${dev.quality}` : "newest saved snapshot"),
+    );
+  }
+  $("watchEmpty").hidden = !!ok;
+  $("watchMeta").textContent = ok && dev.last_seen ? `snapshot ${fmtDateTime(dev.last_seen)}` : "no snapshot";
+
+  /* local service · sync loop (state is added by the local server) */
+  const lt = $("loopTiles");
+  lt.textContent = "";
+  lt.append(
+    tile("Last sync", st.last_sync ? fmtDateTime(st.last_sync) : "—", "this app session"),
+    tile("Sync cycles", st.cycles != null ? fmtNum(st.cycles) : "—", "this app session"),
+    tile("Poll interval", st.interval != null ? `${st.interval} s` : "—", "between collection cycles"),
+    tile("Service started", st.started ? fmtDateTime(st.started) : "—", "local bridge"),
+    tile("Last error", st.last_error || (st.started ? "none" : "—"),
+         st.last_error ? "watch not reachable on the last attempt" : "failed collection cycles"),
+  );
+  $("loopMeta").textContent = st.syncing ? "syncing…"
+    : st.last_error ? "last cycle failed" : st.started ? "running" : "no loop state yet";
+
+  /* data quality · merged readings */
+  const qt = $("qualityTiles");
+  qt.textContent = "";
+  if (q) {
+    const miss = Array.isArray(q.daily_missing) ? q.daily_missing : [];
+    qt.append(
+      tile("Freshness", q.stale ? "stale" : "fresh",
+           q.age_min != null ? `newest snapshot ${fmtMins(q.age_min)} old` : "",
+           q.stale ? "warn" : "good"),
+      tile("Stale after", fmtMins(q.stale_after_min), "older readings are dimmed and marked"),
+      tile("HR slots", fmtNum(q.hr_points), "5-minute slots with a value"),
+      tile("Snapshots", fmtNum(q.snapshots), "saved sync cycles"),
+      tile("HR reports", fmtNum(q.hr_reports), "values read across snapshots"),
+      tile("HR conflicts", fmtNum(q.hr_conflicts), "slots where snapshots disagreed"),
+      tile("HR gaps", fmtNum(q.hr_gaps), "runs of empty slots"),
+      tile("Longest gap", fmtMins(q.hr_longest_gap_min), "empty heart-rate stretch"),
+      tile("Daily reports", fmtNum(q.daily_reports), "daily totals read across snapshots"),
+      tile("Daily conflicts", fmtNum(q.daily_conflicts), "dates where totals disagreed"),
+      tile("Missing days", miss.length ? String(miss.length) : "none",
+           miss.length ? miss.join(", ") : "no gaps in saved days"),
+      tile("Frames logged", fmtNum(q.frames_logged), "raw packets logged locally"),
+      tile("Slot mapping", q.mapping_confirmed ? "confirmed" : "not verified yet", "decoder slot layout"),
+      tile("Slot length", data.slot_minutes != null ? `${data.slot_minutes} min` : "—", "heart-rate resolution"),
+    );
+  }
+  $("qualityMeta").textContent = q
+    ? (q.stale ? `stale · ${fmtMins(q.age_min)} old` : `fresh · ${fmtMins(q.age_min)} old`)
+    : "no quality data yet";
+
+  /* capability limits — copy comes from the engine, never invented here */
+  const list = $("limitList");
+  list.textContent = "";
+  const limits = Array.isArray(eng.not_possible) ? eng.not_possible : [];
+  limits.forEach(item => {
+    const title = Array.isArray(item) ? item[0] : item && item.title;
+    const why = Array.isArray(item) ? item[1] : item && item.why;
+    if (!title) return;
+    const li = el("li", "limit");
+    li.append(el("b", null, String(title)), el("span", null, why == null ? "" : String(why)));
+    list.append(li);
+  });
+  list.hidden = !limits.length;
+  $("limitsEmpty").hidden = !!limits.length;
+  $("limitsNote").hidden = !limits.length;
+  $("limitsMeta").textContent = limits.length ? `${limits.length} named limits` : "no capability list yet";
+}
+
+/* leader line: heart-rate card → heart */
+function updateLeader() {
+  const svg = $("leaders"), hero = $("heroCard"), stage = document.querySelector(".stage");
+  if (!svg || !hero || !stage) return;
+  const g = svg.getBoundingClientRect();
+  const c = hero.getBoundingClientRect();
+  const s = stage.getBoundingClientRect();
+  if (!s.width) return;
+  const x0 = c.right - g.left - 1;
+  const y0 = c.top - g.top + 64;
+  const hs = window.__heartScreen;
+  const hx = hs ? hs.x - g.left : s.left - g.left + s.width * 0.512;
+  const hy = hs ? hs.y - g.top : s.top - g.top + s.height * 0.276;
+  $("leadPath").setAttribute("d", `M ${x0} ${y0} L ${hx - 6} ${hy}`);
+  $("leadDot").setAttribute("cx", hx);
+  $("leadDot").setAttribute("cy", hy);
+
+  /* wrist callout: only the real watch battery, and only while the skeleton
+     is on screen and the payload has a snapshot */
+  const wg = $("leadWatch"), ws = window.__wristScreen, wi = window.__watchInfo;
+  const showWatch = !!(wg && ws && wi && wi.text);
+  if (wg) {
+    wg.toggleAttribute("hidden", !showWatch);
+    if (showWatch) {
+      const wx = ws.x - g.left, wy = ws.y - g.top;
+      const right = wx < g.width - 160;
+      const dir = right ? 1 : -1;
+      const lx = wx + dir * 46, ly = wy - 24;
+      $("leadWatchPath").setAttribute("d", `M ${wx} ${wy} L ${lx} ${ly} L ${lx + dir * 14} ${ly}`);
+      $("leadWatchDot").setAttribute("cx", wx);
+      $("leadWatchDot").setAttribute("cy", wy);
+      const wt = $("leadWatchText");
+      wt.textContent = wi.text.toUpperCase();
+      wt.setAttribute("x", lx + dir * 16);
+      wt.setAttribute("y", ly + 4);
+      wt.setAttribute("text-anchor", right ? "start" : "end");
+    }
+  }
+}
+window.__updateLeader = updateLeader;
+
+function render(data) {
+  DATA = data;
+  const ok = data && data.ok;
+  const ins = (ok && data.coach && data.coach.insights) || [];
+  const dev = (ok && data.device) || {};
+  const st = (data && data.state) || {};
+  const hr = (ok && data.hr) || [];
+
+  /* ---- header ---- */
+  /* last_sync is per-process (lost on restart); the stored snapshot time is
+     the same moment, so fall back to it instead of claiming "not synced yet"
+     while the hero shows a synced reading. */
+  const lastSync = st.last_sync || dev.last_seen || (data.quality && data.quality.sources && data.quality.sources[0] && data.quality.sources[0].last_seen) || null;
+  const synced = lastSync ? new Date(lastSync) : null;
+  const batt = dev.battery != null ? ` · watch ${dev.battery}%` : "";
+  $("syncMeta").textContent = ok
+    ? (synced ? `synced ${fmtClock(synced)}${batt}` : `not synced yet${batt}`)
+    : (st.last_error ? "watch not reachable" : "no data yet");
+  /* a failed sync is worth an amber tag even when older readings are still
+     on screen: the data stays visible, but the failure is not hidden */
+  $("stateTag").hidden = !st.last_error;
+  $("stateTag").textContent = ok ? "sync failed" : "watch not reachable";
+  $("stateTag").title = st.last_error || "";
+
+  /* ---- hero ---- */
+  if (!ok) {
+    const err = (st.last_error || (data && data.error) || "").toString();
+    const notFound = /not found|not nearby|disconnected|asleep/i.test(err);
+    $("bpmNow").textContent = "—";
+    $("bpmStamp").textContent = "no sample";
+    $("bpmStamp").classList.remove("stale");
+    $("bpmNow").parentElement.classList.remove("stale");
+    $("beatDot").style.opacity = ".25";
+    $("statusLine").textContent = notFound
+      ? "Watch not reachable — Bluetooth is probably still busy with your phone."
+      : (err || "Wear the watch, then press Sync now.");
+    $("nightNow").textContent = "—";
+    $("nightNote").textContent = "wear it overnight";
+    $("stepsNow").textContent = "—";
+    $("stepsNote").textContent = "no daily total yet";
+    $("signals").textContent = "collecting…";
+    $("statusLine").classList.remove("stale");
+    window.__heartState = "none";
+    window.__watchInfo = null;
+    updateLeader();
+    $("legendHeart").textContent = "heart — no measurement yet";
+    $("legendHeart").classList.remove("stale");
+    $("leaders").classList.add("stale");
+    $("beatDot").style.animationPlayState = "paused";
+    FEED = { ins: [], quality: null, narrator: null };
+    renderFeed(FEED.ins, FEED.quality, FEED.narrator);
+    renderRecords(data);
+    renderDevice(data);
+    renderTabs();
+    $("pulseRange").textContent = "—"; $("stepsHead").textContent = "—"; $("trendHead").textContent = "—";
+    $("pulseEmpty").classList.add("on");
+    $("stepsEmpty").classList.add("on");
+    $("trendEmpty").classList.add("on");
+    ["pulseChart", "stepsChart", "trendChart"].forEach(id => {
+      const c = window.Chart && Chart.getChart(id);
+      if (c) { c.data.labels = []; c.data.datasets[0].data = []; c.update(); }
+    });
+    return;
+  }
+
+  /* ---- live bpm ---- */
+  const latest = hr.length ? hr[hr.length - 1] : null;
+  const mins = latest ? Math.max(0, Math.round((Date.now() - latest[0] * 1000) / 60000)) : null;
+  const stale = mins != null && mins > 30;
+
+  /* the status line may only say "Synced" when there is a fresh sample; a
+     stale or absent reading must not sit next to it. */
+  const status = statusLine(ins);
+  $("statusLine").textContent = !latest
+    ? "Synced — no heart-rate sample yet. Wear the watch and press Sync now."
+    : stale
+      ? `Stale — last sample ${mins} min ago. Press Sync now for a fresh reading.`
+      : status.text;
+  $("statusLine").classList.toggle("stale", stale);
+
+  /* the body only pulses on a fresh reading: stale data dims the heart and
+     stops the beat, and an empty trace never falls back to a made-up bpm */
+  window.__heartState = latest && latest[1] ? (stale ? "stale" : "live") : "none";
+  const legendHeart = $("legendHeart");
+  legendHeart.textContent = !latest
+    ? "heart — no measurement yet"
+    : stale
+      ? "heart — last measured bpm · stale"
+      : "heart — pulses at your measured bpm";
+  legendHeart.classList.toggle("stale", !!latest && stale);
+  $("leaders").classList.toggle("stale", !latest || stale);
+  $("beatDot").style.animationPlayState = stale || !latest ? "paused" : "running";
+  const fallbackHeart = $("heartGroup");
+  if (fallbackHeart) fallbackHeart.style.animationPlayState = stale || !latest ? "paused" : "running";
+
+  if (latest) {
+    lastBpm = latest[1] || lastBpm;
+    if (latest[1]) countUp($("bpmNow"), latest[1]);
+    else $("bpmNow").textContent = "—";
+    $("bpmStamp").textContent = `${stale ? "stale · " : ""}${mins < 1 ? "just now" : `${mins} min ago`}`;
+    $("bpmStamp").classList.toggle("stale", stale);
+    $("bpmNow").parentElement.classList.toggle("stale", stale);
+    $("beatDot").style.opacity = stale ? ".3" : "1";
+    $("beatDot").style.setProperty("--beat", (60 / (latest[1] || 72)).toFixed(2) + "s");
+    document.documentElement.style.setProperty("--beat", (60 / (latest[1] || 72)).toFixed(2) + "s");
+    window.__bpm = latest[1] || 72;
+  } else {
+    $("bpmStamp").textContent = "no sample yet";
+    $("beatDot").style.opacity = ".25";
+  }
+
+  /* ---- cards ---- */
+  const by = id => ins.find(i => i.id === id);
+  const resting = by("resting_hr");
+  const stepRef = (data.coach && data.coach.step_reference && data.coach.step_reference.low) || 7000;
+
+  if (resting && resting.value != null) countUp($("nightNow"), resting.value);
+  else $("nightNow").textContent = "—";
+  /* once the baseline gate is met the engine sets need=null and have=N;
+     before that it is still collecting and the note shows N of 7. */
+  $("nightNote").textContent = resting && resting.value != null && resting.need == null
+    ? `median · ${resting.have || 0} nights`
+    : `collecting · ${(resting && resting.have) || 0} of ${(resting && resting.need) || 7} nights`;
+
+  countUp($("stepsNow"), dev.steps_today || 0);
+  $("stepsNote").textContent =
+    `${Math.round((dev.steps_today || 0) / stepRef * 100)}% of ${stepRef.toLocaleString("en-US")}`;
+
+  /* ---- collection line ---- */
+  const label = { resting_hr: "baseline", illness: "days", sleep_regular: "sleep" };
+  const tracked = ins.filter(i => i.need && label[i.id]);
+  const open = tracked.some(i => (i.have || 0) < i.need);
+  $("signals").textContent = (open ? "collecting · " : "baseline · ") +
+    tracked.map(i => `${label[i.id]} ${i.have || 0}/${i.need}`).join(" · ");
+  FEED = { ins, quality: ins.find(i => i.id === "quality"), narrator: (data.coach && data.coach.narrator) || null };
+  renderFeed(FEED.ins, FEED.quality, FEED.narrator);
+  renderRecords(data);
+  renderDevice(data);
+  renderTabs();
+  /* the wrist callout carries the real battery from the last snapshot */
+  window.__watchInfo = dev.battery != null ? { text: `watch ${dev.battery}%` } : null;
+  updateLeader();
+
+  /* ---- one calendar drives all seven slots ---- */
+  const week = lastDays(7);
+  const weekLabels = week.map((s, i) => i === 6 ? "today" : s.date.toLocaleDateString("en-GB", NIGHT_LABEL));
+  const todayKey = week[6].key;
+
+  /* ---- pulse: true time axis, y fitted to the trace ---- */
+  const noChart = !window.Chart;
+  const CHART_OFF = "offline · chart library not loaded";
+  const vals = hr.map(p => p[1]);
+  $("pulseRange").innerHTML = vals.length
+    ? `<b>${Math.min(...vals)} – ${Math.max(...vals)}</b> bpm` : "—";
+  $("pulseEmpty").textContent = vals.length ? CHART_OFF : "no heart-rate history yet";
+  $("pulseEmpty").classList.toggle("on", !vals.length || noChart);
+  if (pulseChart) {
+    const step = Math.max(1, Math.ceil(hr.length / 420));
+    const rows = hr.filter((p, i) => i % step === 0);
+    const points = [];
+    rows.forEach((p, i) => {
+      if (i && (p[0] - rows[i - 1][0]) * 1000 > 20 * 60 * 1000) {
+        points.push({ x: (p[0] + rows[i - 1][0]) * 500, y: NaN });
+      }
+      points.push({ x: p[0] * 1000, y: p[1] });
+    });
+    pulseChart.data.datasets[0].data = points;
+    if (rows.length > 1) {
+      const first = rows[0][0] * 1000;
+      const last = rows[rows.length - 1][0] * 1000;
+      const series = rows.map(p => p[1]);
+      const lo = Math.min(...series), hi = Math.max(...series);
+      const pad = Math.max(4, (hi - lo) * 0.12);
+      pulseChart.options.scales.x.min = first;
+      pulseChart.options.scales.x.max = last;
+      pulseChart.options.scales.y.min = lo - pad;
+      pulseChart.options.scales.y.max = hi + pad;
+      const marks = [];
+      const at = new Date(first);
+      at.setMinutes(0, 0, 0);
+      if (at.getTime() < first) at.setHours(at.getHours() + 1);
+      while (at.getTime() <= last) {
+        if (at.getHours() === 0 || at.getHours() === 12) marks.push(at.getTime());
+        at.setHours(at.getHours() + 1);
+      }
+      pulseMarks = marks;
+    }
+    pulseChart.update();
+  }
+
+  /* ---- steps: seven fixed slots, today last and live ---- */
+  const byDay = new Map((data.days || []).map(d => [d.date, d.steps]));
+  const stepSeries = week.map((s, i) => {
+    if (i === 6) return dev.steps_today ?? byDay.get(s.key) ?? 0;
+    return byDay.has(s.key) ? byDay.get(s.key) : null;
+  });
+  const hasSteps = (data.days && data.days.length > 0) || dev.steps_today != null;
+  $("stepsHead").innerHTML = `<b>${(dev.steps_today || 0).toLocaleString("en-US")}</b> today`;
+  $("stepsEmpty").textContent = hasSteps ? CHART_OFF : "no daily totals yet";
+  $("stepsEmpty").classList.toggle("on", !hasSteps || noChart);
+  if (stepsChart) {
+    stepsChart.data.labels = weekLabels;
+    stepsChart.data.datasets[0].data = stepSeries;
+    stepsChart.$full = week.map((s, i) => i === 6
+      ? `today · ${s.date.toLocaleDateString("en-GB", DAY_FULL)}`
+      : s.date.toLocaleDateString("en-GB", DAY_FULL));
+    const tallest = Math.max(7000, ...stepSeries.filter(v => v != null));
+    stepsChart.options.scales.y.max = Math.ceil(tallest * 1.12 / 1000) * 1000;
+    stepsChart.update();
+  }
+
+  /* ---- nightly resting: dots and a range band, not a flat line ---- */
+  const nights = nightlyMedians(hr);
+  const nightByDay = new Map(nights.map(n => [dayKey(n.date), n.value]));
+  const nightSeries = week.map(s => nightByDay.has(s.key) ? nightByDay.get(s.key) : null);
+  const knownNights = nightSeries.filter(v => v != null);
+  const lastNight = nights[nights.length - 1];
+  $("trendHead").innerHTML = lastNight
+    ? `<b>${lastNight.value}</b> bpm ${dayKey(lastNight.date) === todayKey ? "last night" : fmtDay(lastNight.date)}`
+    : "—";
+  $("trendEmpty").textContent = knownNights.length
+    ? CHART_OFF
+    : "no completed night yet — wear it overnight";
+  $("trendEmpty").classList.toggle("on", knownNights.length === 0 || noChart);
+  if (trendChart) {
+    trendChart.data.labels = weekLabels;
+    trendChart.data.datasets[0].data = nightSeries;
+    if (knownNights.length) {
+      let lo = Math.min(...knownNights) - 3, hi = Math.max(...knownNights) + 3;
+      if (hi - lo < 8) { const mid = (lo + hi) / 2; lo = mid - 4; hi = mid + 4; }
+      trendChart.options.scales.y.min = lo;
+      trendChart.options.scales.y.max = hi;
+    }
+    trendChart.update();
+  }
+
+  firstPaint = false;
+}
+
+async function load({ silent = false } = {}) {
+  try {
+    const res = await fetch("/api/data", { cache: "no-store" });
+    const data = await res.json();
+    render(data);
+    if (!silent) console.debug("data", { ok: data.ok, synced: data.state && data.state.last_sync });
+  } catch (err) {
+    render({ ok: false, error: "cannot reach the local service", state: {} });
+  }
+}
+
+/* ==================================================================
+   sync button + dialog
+   ================================================================== */
+$("syncBtn").addEventListener("click", async () => {
+  const btn = $("syncBtn");
+  btn.disabled = true;
+  btn.textContent = "syncing…";
+  try {
+    await fetch("/api/refresh", { method: "POST" });
+    const started = Date.now();
+    while (Date.now() - started < 45000) {
+      await new Promise(r => setTimeout(r, 1500));
+      const h = await (await fetch("/api/health", { cache: "no-store" })).json();
+      if (!h.state.syncing) break;
+    }
+  } catch (_) { /* the state tag already shows the failure */ }
+  await load();
+  btn.disabled = false;
+  btn.textContent = "sync now";
+});
+
+$("aboutBtn").addEventListener("click", () => {
+  const dlg = $("about");
+  dlg.showModal();
+  dlg.scrollTop = 0;
+});
+$("about").addEventListener("click", e => { if (e.target === $("about")) $("about").close(); });
+document.querySelectorAll(".rail-item[data-view]").forEach(b =>
+  b.addEventListener("click", () => setView(b.dataset.view)));
+$("railHome").addEventListener("click", () => setView("overview"));
+window.addEventListener("hashchange", () => {
+  const h = readHash();
+  setView(h.view, h.tab);
+});
+
+$("syncMeta").title = `local service ${location.host} · loopback only`;
+const startAt = readHash();
+setView(startAt.view, startAt.tab);
+load();
+setInterval(() => load({ silent: true }), 60000);
+window.addEventListener("resize", () => requestAnimationFrame(updateLeader));
+</script>
+
+<script type="module">
+/* ==================================================================
+   body — real anatomy. BodyParts3D 4.0 surface + skeleton + heart, read
+   from the human-atlas packed chunks (skin, heart) and the compact bone
+   pack in models/ derived from the same atlas. Geometry CC BY 4.0,
+   viewer code MIT — the full notice is in models/ATTRIBUTION.md and in
+   the ? dialog.
+   ================================================================== */
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const host = document.getElementById("figureHost");
+const canvas = document.getElementById("bodyCanvas");
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+} catch (err) {
+  console.warn("3D unavailable, keeping the fallback figure", err);
+  throw err;
+}
+
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 30);
+/* default framing is the torso/head crop (head to mid-thigh) so the new bone
+   layer reads; zooming out reaches the full body and the platform ring */
+camera.position.set(0.18, 1.24, 2.95);
+
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 1.16, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.enablePan = false;
+controls.minDistance = 2.2;
+controls.maxDistance = 5.2;
+controls.minPolarAngle = Math.PI * 0.30;
+controls.maxPolarAngle = Math.PI * 0.56;
+controls.update();
+
+/* The figure sways gently around the front instead of orbiting a full circle:
+   a side or back view hides the heart and leaves the leader line pointing at
+   nothing. The user can still drag the camera freely; holding a drag pauses
+   the sway, and released it eases back. Reduced motion rests front-on. */
+let holdSway = false;
+controls.addEventListener("start", () => { holdSway = true; });
+controls.addEventListener("end", () => { holdSway = false; });
+
+/* ---------- surface ----------
+   Fresnel rim + a faint face-on volume + fixed scanlines. Additive and
+   no depth write, so the heart reads through the skin like a scan.
+   The BodyParts3D skin is an adult male and models the genitals; the skin
+   layer is faded out over that bulge so the figure stays neutral while the
+   mesh, the chunk files and the lighting stay untouched. Measured on FJ2810
+   in model metres: the bulge sits in front of the pubis at x -0.025..0.02,
+   y 0.765..0.862, z 0.05..0.106; only the front surface (z > 0) is faded,
+   in a soft rounded falloff, so the back of the pelvis keeps its faint
+   fill and no edge shows. */
+const skin = new THREE.ShaderMaterial({
+  uniforms: {
+    uColor: { value: new THREE.Color(0x2fe0e0) },
+    uPower: { value: 2.4 },
+    uOpacity: { value: 0.80 },
+    uBeat: { value: 0 }
+  },
+  vertexShader: `
+    varying vec3 vN; varying vec3 vV; varying float vY; varying vec3 vP;
+    void main() {
+      vec4 world = modelMatrix * vec4(position, 1.0);
+      vec4 mv = viewMatrix * world;
+      vN = normalize(normalMatrix * normal);
+      vV = normalize(-mv.xyz);
+      /* model space, not world: the scanlines and the pubic fade are fixed to
+         the body, so they stay put when the figure sways around Y */
+      vY = position.y;
+      vP = position;
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `
+    uniform vec3 uColor; uniform float uPower; uniform float uOpacity; uniform float uBeat;
+    varying vec3 vN; varying vec3 vV; varying float vY; varying vec3 vP;
+    void main() {
+      float facing = abs(dot(normalize(vN), normalize(vV)));
+      float rim = pow(1.0 - facing, uPower);
+      float scan = 0.88 + 0.12 * sin(vY * 340.0);
+      /* the silhouette breathes with the measured beat, so the body and the
+         heart are one object rather than two effects */
+      float a = (0.03 + 0.05 * facing + rim * (0.95 + 0.30 * uBeat)) * scan * uOpacity;
+      vec2 d = abs(vP.xy - vec2(-0.003, 0.812)) / vec2(0.048, 0.100);
+      float r = pow(pow(d.x, 4.0) + pow(d.y, 4.0), 0.25);
+      float bulge = (1.0 - smoothstep(0.5, 1.0, r)) * smoothstep(0.020, 0.045, vP.z);
+      a *= 1.0 - bulge;
+      gl_FragColor = vec4(uColor, a);
+    }`,
+  transparent: true,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+  side: THREE.DoubleSide
+});
+
+/* ---------- skeleton ----------
+   One merged bone mesh (296 BodyParts3D skeletal parts) sits between the
+   opaque heart and the additive skin. A faint key light + fresnel rim gives
+   the skull, ribs and spine shape; additive blending + no depth write lets
+   the cyan skin glow stay on top, so the skeleton reads like an X-ray layer
+   instead of a second solid body. */
+const boneMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uColor: { value: new THREE.Color(0xb6e2f0) },
+    uOpacity: { value: 0.78 }
+  },
+  vertexShader: `
+    varying vec3 vN; varying vec3 vV;
+    void main() {
+      vec4 world = modelMatrix * vec4(position, 1.0);
+      vec4 mv = viewMatrix * world;
+      vN = normalize(normalMatrix * normal);
+      vV = normalize(-mv.xyz);
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `
+    uniform vec3 uColor; uniform float uOpacity;
+    varying vec3 vN; varying vec3 vV;
+    void main() {
+      vec3 n = normalize(vN);
+      float facing = abs(dot(n, normalize(vV)));
+      float rim = pow(1.0 - facing, 1.6);
+      vec3 keyDir = normalize(vec3(-0.35, 0.55, 0.75));
+      float key = 0.55 + 0.45 * clamp(dot(n, keyDir), 0.0, 1.0);
+      float a = (0.10 + 0.36 * facing * key + 0.42 * rim) * uOpacity;
+      gl_FragColor = vec4(uColor * (0.72 + 0.38 * key), a);
+    }`,
+  transparent: true,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+  side: THREE.DoubleSide
+});
+
+/* ---------- heart ---------- */
+const heartMat = new THREE.MeshBasicMaterial({ color: 0xd63a40 });
+heartMat.toneMapped = false;
+
+const glowTex = (() => {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d");
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, "rgba(255,255,255,1)");
+  grd.addColorStop(0.25, "rgba(255,255,255,.55)");
+  grd.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+})();
+
+const body = new THREE.Group();
+scene.add(body);
+
+/* the wrist anchor is placed from the bone pack manifest; the leader callout
+   follows it as the figure sways */
+const wristAnchor = new THREE.Object3D();
+body.add(wristAnchor);
+let skeletonReady = false;
+
+const heartGroup = new THREE.Group();
+body.add(heartGroup);
+
+/* a ring-shaped halo, not a solid glow: the anatomical heart keeps its own
+   edge while the light spills around it */
+const haloTex = (() => {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d");
+  const grd = g.createRadialGradient(64, 64, 26, 64, 64, 64);
+  grd.addColorStop(0, "rgba(255,255,255,0)");
+  grd.addColorStop(0.35, "rgba(255,255,255,.55)");
+  grd.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+})();
+
+const heartGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: haloTex, color: 0xe8484a, transparent: true,
+  blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55
+}));
+heartGlow.scale.setScalar(0.22);
+heartGlow.renderOrder = 3;
+body.add(heartGlow);
+
+/* ---------- platform ---------- */
+const disc = new THREE.Mesh(
+  new THREE.CircleGeometry(0.42, 64),
+  new THREE.MeshBasicMaterial({ map: glowTex, color: 0x2fe0e0, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.42 })
+);
+disc.rotation.x = -Math.PI / 2;
+disc.position.y = 0.001;
+scene.add(disc);
+
+const polar = new THREE.PolarGridHelper(0.55, 8, 3, 64, 0x1b7f86, 0x1b7f86);
+polar.material.transparent = true;
+polar.material.opacity = 0.28;
+polar.position.y = 0.002;
+scene.add(polar);
+
+const rings = [0.30, 0.40].map((r, i) => {
+  const m = new THREE.Mesh(
+    new THREE.RingGeometry(r, r + 0.005, 96),
+    new THREE.MeshBasicMaterial({ color: 0x2fe0e0, transparent: true,
+      blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.24, side: THREE.DoubleSide })
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.003;
+  m.userData.phase = i * 0.5;
+  scene.add(m);
+  return m;
+});
+
+/* a soft halo that always sits behind the figure, and a wider pool of light
+   on the floor. Both are additive and very faint: the body is the only
+   bright object, the glow only gives it depth. */
+const aura = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: glowTex, color: 0x1b7f86, transparent: true,
+  blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.10
+}));
+aura.scale.set(1.9, 2.5, 1);
+scene.add(aura);
+
+const floorGlow = new THREE.Mesh(
+  new THREE.CircleGeometry(0.92, 64),
+  new THREE.MeshBasicMaterial({ map: glowTex, color: 0x1b7f86, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.12 })
+);
+floorGlow.rotation.x = -Math.PI / 2;
+floorGlow.position.y = 0.0005;
+scene.add(floorGlow);
+
+/* ---------- the meshes ----------
+   The manifest is the upstream one, unmodified. Parts are byte ranges
+   inside the chunks: float32 positions, int16 normals, uint32 indices. */
+const SURFACE = "FJ2810";                       // whole-body skin
+const HEART = ["FJ2428", "FJ2438", "FJ2439"];   // ventricle + both atrial walls
+const chunkCache = new Map();
+const heartCentre = new THREE.Vector3(0.02, 1.31, 0.02);
+
+function loadChunk(atlas, index) {
+  if (!chunkCache.has(index)) {
+    const url = atlas.chunks[index].url;
+    chunkCache.set(index, fetch("models/" + url.slice(url.lastIndexOf("/") + 1)).then(res => {
+      if (!res.ok) throw new Error(`mesh chunk ${index} is missing`);
+      return res.arrayBuffer();
+    }));
+  }
+  return chunkCache.get(index);
+}
+
+function geometryFor(part, buffer) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(
+    new Float32Array(buffer, part.positions, part.vertexCount * 3), 3));
+  g.setAttribute("normal", new THREE.BufferAttribute(
+    new Int16Array(buffer, part.normals, part.vertexCount * 3), 3, true));
+  g.setIndex(new THREE.BufferAttribute(
+    new Uint32Array(buffer, part.indices, part.indexCount), 1));
+  g.computeBoundingSphere();
+  return g;
+}
+
+async function loadBody() {
+  const res = await fetch("models/atlas.json");
+  if (!res.ok) throw new Error("atlas manifest is missing");
+  const atlas = await res.json();
+
+  const parts = [SURFACE, ...HEART].map(id => atlas.parts.find(p => p.id === id));
+  if (parts.some(p => !p)) throw new Error("atlas manifest lacks a body part");
+
+  const buffers = new Map();
+  await Promise.all([...new Set(parts.map(p => p.chunk))]
+    .map(async index => buffers.set(index, await loadChunk(atlas, index))));
+
+  const skinMesh = new THREE.Mesh(geometryFor(parts[0], buffers.get(parts[0].chunk)), skin);
+  skinMesh.renderOrder = 2;
+  body.add(skinMesh);
+
+  const lo = new THREE.Vector3(Infinity, Infinity, Infinity);
+  const hi = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
+  for (const part of parts.slice(1)) {
+    lo.min(new THREE.Vector3().fromArray(part.bounds[0]));
+    hi.max(new THREE.Vector3().fromArray(part.bounds[1]));
+  }
+  heartCentre.copy(lo).add(hi).multiplyScalar(0.5);
+  heartGroup.position.copy(heartCentre);
+  heartGlow.position.copy(heartCentre);
+
+  for (const part of parts.slice(1)) {
+    const mesh = new THREE.Mesh(geometryFor(part, buffers.get(part.chunk)), heartMat);
+    mesh.position.copy(heartCentre).negate();
+    heartGroup.add(mesh);
+  }
+
+  host.classList.add("ready");
+  const legend = document.getElementById("legendSurface");
+  if (legend) legend.textContent = "surface — BodyParts3D reference";
+  measure();
+  loadSkeleton().catch(err =>
+    console.warn("skeleton layer unavailable, keeping skin + heart", err));
+}
+
+/* the compact bone pack: one merged mesh from the same atlas, loaded after
+   skin + heart so the figure never waits on it and keeps its fallback */
+async function loadSkeleton() {
+  const res = await fetch("models/skeleton.json");
+  if (!res.ok) throw new Error("skeleton manifest is missing");
+  const sk = await res.json();
+  const part = sk.parts && sk.parts[0];
+  if (!part) throw new Error("skeleton manifest has no parts");
+  const url = sk.chunks[part.chunk].url;
+  const buf = await (await fetch("models/" + url.slice(url.lastIndexOf("/") + 1))).arrayBuffer();
+  const mesh = new THREE.Mesh(geometryFor(part, buf), boneMat);
+  mesh.renderOrder = 1;
+  body.add(mesh);
+  const a = sk.anchors && sk.anchors.leftWrist;
+  if (Array.isArray(a) && a.length === 3) wristAnchor.position.fromArray(a);
+  skeletonReady = true;
+  const wrap = document.getElementById("legendBonesWrap");
+  if (wrap) wrap.hidden = false;
+}
+
+loadBody().catch(err => {
+  console.warn("anatomy mesh unavailable, keeping the fallback figure", err);
+});
+
+/* ---------- heartbeat curve ---------- */
+function beatShape(p) {
+  // two quick humps, like systole then a smaller echo
+  const a = Math.exp(-Math.pow((p - 0.12) / 0.07, 2));
+  const b = Math.exp(-Math.pow((p - 0.30) / 0.09, 2)) * 0.55;
+  return Math.max(a, b);
+}
+
+/* ---------- sizing ---------- */
+let view = { left: 0, top: 0, width: 1, height: 1 };
+function measure() {
+  view = host.getBoundingClientRect();
+}
+
+function resize() {
+  const w = host.clientWidth, h = host.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  measure();
+}
+new ResizeObserver(resize).observe(host);
+resize();
+
+/* ---------- loop ---------- */
+const clock = new THREE.Clock();
+const projected = new THREE.Vector3();
+const projectedWrist = new THREE.Vector3();
+const camDir = new THREE.Vector3();
+const HEART_RED = new THREE.Color(0xe8484a);
+let lastX = -1e9, lastY = -1e9;
+let lastWX = -1e9, lastWY = -1e9;
+let amp = 0;      // eased pulse amplitude: 1 while fresh, 0 when stale or empty
+let swayY = 0;    // body yaw, radians
+let elapsed = 0;
+
+function tick() {
+  const dt = Math.min(0.05, clock.getDelta());
+  elapsed += dt;
+  const t = elapsed;
+  const state = window.__heartState || "none";
+  const live = state === "live";
+  const bpm = Math.max(38, Math.min(190, Number(window.__bpm) || 72));
+  const period = 60 / bpm;
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const k = (live && !still) ? beatShape((t % period) / period) : 0;
+
+  /* fade the beat in and out instead of snapping; a stale heart keeps its
+     last position but must not look like a live pulse */
+  amp += ((live ? 1 : 0) - amp) * (1 - Math.exp(-dt * 5));
+  const b = k * amp;
+  const dim = live ? 1 : state === "stale" ? 0.58 : 0.42;
+
+  /* slow ±19.5° sway around the front, 26 s per pass; freezes under the
+     pointer and eases back when released */
+  const swayTarget = (still || holdSway) ? swayY : Math.sin(t * Math.PI * 2 / 26) * 0.34;
+  swayY += (swayTarget - swayY) * (1 - Math.exp(-dt * 2.2));
+  body.rotation.y = swayY;
+
+  skin.uniforms.uBeat.value = b;
+  heartGroup.scale.setScalar(1 + b * 0.10);
+  heartGlow.scale.setScalar(0.22 + b * 0.05);
+  heartGlow.material.opacity = (0.36 + b * 0.26) * dim;
+  /* HEART_RED is linear-srgb (THREE.Color converts the hex once), so copying
+     and scaling it keeps the rendered heart at the #e8484a red instead of
+     drifting to pale pink as raw linear RGB would */
+  heartMat.color.copy(HEART_RED).multiplyScalar(dim * (1 + b * 0.22));
+
+  rings.forEach((r, i) => {
+    r.scale.setScalar(0.92 + b * (0.10 + i * 0.05));
+    r.material.opacity = Math.max(0, 0.16 + b * 0.14 - i * 0.05) * (live ? 1 : 0.55);
+  });
+  disc.material.opacity = (0.30 + b * 0.10) * (live ? 1 : 0.6);
+
+  camera.getWorldDirection(camDir);
+  aura.position.copy(controls.target).addScaledVector(camDir, 0.5);
+
+  controls.update();
+  renderer.render(scene, camera);
+
+  if (view.width && host.classList.contains("ready")) {
+    heartGroup.getWorldPosition(projected).project(camera);
+    const x = view.left + (projected.x * 0.5 + 0.5) * view.width;
+    const y = view.top + (-projected.y * 0.5 + 0.5) * view.height;
+    if (Math.abs(x - lastX) > 0.5 || Math.abs(y - lastY) > 0.5) {
+      lastX = x; lastY = y;
+      window.__heartScreen = { x, y };
+      if (window.__updateLeader) window.__updateLeader();
+    }
+    if (skeletonReady) {
+      wristAnchor.getWorldPosition(projectedWrist).project(camera);
+      const wx = view.left + (projectedWrist.x * 0.5 + 0.5) * view.width;
+      const wy = view.top + (-projectedWrist.y * 0.5 + 0.5) * view.height;
+      if (Math.abs(wx - lastWX) > 0.5 || Math.abs(wy - lastWY) > 0.5) {
+        lastWX = wx; lastWY = wy;
+        window.__wristScreen = { x: wx, y: wy };
+        if (window.__updateLeader) window.__updateLeader();
+      }
+    }
+  }
+
+  requestAnimationFrame(tick);
+}
+
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

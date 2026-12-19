@@ -1,0 +1,21 @@
+# --- personal data (never commit) -----------------------------------------
+ble/data/
+ble/log/
+*.db
+*.sqlite
+*.sqlite3
+frames.jsonl
+
+# --- python ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# --- editors / OS ---------------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

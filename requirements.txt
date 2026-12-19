@@ -1,0 +1,6 @@
+# Runtime (BLE collector + local server)
+bleak>=1.0
+winrt-Windows.Devices.Radios>=2.0 ; sys_platform == "win32"
+
+# Optional: only needed to regenerate the app icon with tools/make_icon.py
+# Pillow>=10

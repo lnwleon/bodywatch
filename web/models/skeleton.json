@@ -1,0 +1,48 @@
+{
+ "version": 1,
+ "name": "skeleton",
+ "source": "BodyParts3D 4.0",
+ "license": "CC BY 4.0",
+ "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+ "attribution": "BodyParts3D, (c) The Database Center for Life Science, CC BY 4.0. Skeletal subset of the human-atlas packed chunks; see models/ATTRIBUTION.md.",
+ "derivedFrom": "human-atlas public/models body-*.bin (chunks 0, 1, 4, 8, 9, 10, 11, 12, 13)",
+ "partCount": 296,
+ "triangles": 338056,
+ "parts": [
+  {
+   "id": "skeleton",
+   "name": "skeleton",
+   "chunk": 0,
+   "positions": 0,
+   "normals": 2750868,
+   "indices": 4126304,
+   "vertexCount": 229239,
+   "indexCount": 1014168,
+   "bounds": [
+    [
+     -0.323914,
+     0.0076313000000000075,
+     -0.11800100000000001
+    ],
+    [
+     0.32393500000000003,
+     1.7143812,
+     0.136044
+    ]
+   ]
+  }
+ ],
+ "chunks": [
+  {
+   "url": "/models/skeleton-0.bin",
+   "bytes": 8182976
+  }
+ ],
+ "anchors": {
+  "leftWrist": [
+   0.2357,
+   0.8837,
+   -0.0109
+  ]
+ }
+}
